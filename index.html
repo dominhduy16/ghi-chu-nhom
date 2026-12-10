@@ -6,7 +6,14 @@
 dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);color:inherit}dialog input{width:100%}dialog::backdrop{background:#172c2255}#readBody{white-space:pre-wrap;overflow-wrap:anywhere}#readTitle{overflow-wrap:anywhere}</style>
 <main><header><h1>Sổ ghi chú</h1><span id="account"></span></header>
 <form id="login"><label>Email của bạn<input id="email" type="email" autocomplete="email" required></label><button class="primary">Gửi liên kết đăng nhập</button></form>
-<section id="app" hidden><nav><button data-tab="personal">Cá nhân</button><button data-tab="team">Nhóm</button><button data-tab="history">Hoạt động</button><button id="reload">Tải lại</button><button id="logout">Đăng xuất</button></nav>
+<form id="gate" hidden>
+<h2 id="gateTitle">Sổ đang khóa</h2>
+<p id="gateHint"></p>
+<label>PIN 6 chữ số<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
+<label id="repeatLabel" hidden>Nhập lại PIN<input id="repeatPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+<button class="primary" id="submitPin">Mở khóa</button> <button type="button" id="cancelPin" hidden>Hủy</button>
+<p id="pinMsg" role="status"></p></form>
+<section id="app" hidden><nav><button data-tab="personal">Cá nhân</button><button data-tab="team">Nhóm</button><button data-tab="history">Hoạt động</button><button id="reload">Tải lại</button><button id="lockButton">Đặt PIN</button><button id="logout">Đăng xuất</button></nav>
 <div id="workspace" class="grid"><aside><button class="primary" id="add">+ Ghi chú mới</button><input id="search" placeholder="Tìm ghi chú" aria-label="Tìm ghi chú"><div id="list"></div></aside>
 <div class="sheet"><p id="empty">Chọn một ghi chú hoặc bấm “+ Ghi chú mới”.</p><div id="editor" hidden><input id="title" placeholder="Tiêu đề" aria-label="Tiêu đề"><textarea id="body" placeholder="Gõ ghi chú…" aria-label="Nội dung"></textarea><div class="bar"><button id="save">Lưu ngay</button><button id="share">Chia sẻ</button><button id="del">Xóa</button></div></div></div></div>
 <dialog id="sharing"><h2>Chia sẻ ghi chú</h2>
@@ -133,7 +140,7 @@ async function manage(action){
 $('share').onclick=()=>act(async()=>{
  renderLink(await manage('status'));
  $('feedback').textContent='';
- $('sharing').showModal();
+ if(!$('app').hidden)$('sharing').showModal();
 });
 for(const action of ['enable','disable']){
  $(action).onclick=async()=>{
@@ -150,6 +157,93 @@ $('copy').onclick=async()=>{
  catch{$('link').select();$('feedback').textContent='Nhấn Ctrl+C để sao chép liên kết.'}
 };
 $('close').onclick=()=>$('sharing').close();
+async function startNotebook(){
+ const key='ghichu-pin-v1:'+user.id;
+ const signal=key+':lock';
+ let mode='', loaded=false, idleTimer, deadline=0;
+ const timeout=5*60*1000;
+ $('account').textContent=user.email;
+ $('login').hidden=true;
+ const encoded=bytes=>Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
+ async function digest(pin,salt){
+  const raw=new TextEncoder().encode(pin);
+  const material=await crypto.subtle.importKey('raw',raw,'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,
+    salt:Uint8Array.from(salt.match(/../g),x=>parseInt(x,16))},material,256);
+  return encoded(new Uint8Array(bits));
+ }
+ function showGate(nextMode){
+  mode=nextMode;
+  clearTimeout(idleTimer);
+  if($('sharing').open)$('sharing').close();
+  $('app').hidden=true;
+  $('status').hidden=true;
+  $('gate').hidden=false;
+  $('gate').reset();
+  const setup=mode==='setup';
+  $('repeatLabel').hidden=$('cancelPin').hidden=!setup;
+  $('repeatPin').required=setup;
+  $('gateTitle').textContent=setup?'Đặt PIN trên máy này':'Sổ đang khóa';
+  $('gateHint').textContent=setup?'Sổ tự khóa sau 5 phút không thao tác và mỗi lần mở lại.':'Nhập PIN của tài khoản này trên trình duyệt này.';
+  $('submitPin').textContent=setup?'Lưu PIN':'Mở khóa';
+  $('pinMsg').textContent='';
+  $('pin').focus();
+ }
+ function lockAll(){
+  showGate('locked');
+  localStorage.setItem(signal,crypto.randomUUID());
+ }
+ function arm(){
+  if(mode||!localStorage.getItem(key))return;
+  if(deadline && Date.now()>=deadline){lockAll();return}
+  deadline=Date.now()+timeout;
+  clearTimeout(idleTimer);
+  idleTimer=setTimeout(lockAll,timeout);
+ }
+ async function openBook(){
+  mode='';deadline=0;
+  $('gate').reset();$('gate').hidden=true;$('status').hidden=false;$('app').hidden=false;
+  $('lockButton').textContent=localStorage.getItem(key)?'Khóa ngay':'Đặt PIN';
+  arm();
+  if(!loaded){await load(tab);loaded=true}
+ }
+ $('lockButton').onclick=()=>localStorage.getItem(key)?lockAll():showGate('setup');
+ $('cancelPin').onclick=()=>openBook();
+ $('gate').onsubmit=async event=>{
+  event.preventDefault();
+  const submit=$('submitPin');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  try{
+   const pin=$('pin').value, initialMode=mode;
+   if(mode==='setup'){
+    if(pin!==$('repeatPin').value)throw Error('Hai lần nhập PIN chưa giống nhau.');
+    const salt=encoded(crypto.getRandomValues(new Uint8Array(16)));
+    const hash=await digest(pin,salt);
+    if(mode!==initialMode||localStorage.getItem(key))throw Error('Cài đặt PIN vừa thay đổi. Hãy mở lại trang.');
+    localStorage.setItem(key,JSON.stringify({salt,hash}));
+    lockAll();return;
+   }
+   const record=JSON.parse(localStorage.getItem(key));
+   if(!record || await digest(pin,record.salt)!==record.hash){
+    $('pin').value='';throw Error('PIN chưa đúng. Vui lòng thử lại.');
+   }
+   await openBook();
+  }catch(e){$('pinMsg').textContent=message(e)}
+  finally{submit.disabled=false}
+ };
+ window.addEventListener('storage',e=>{
+  if(e.key===signal||e.key===key){if(localStorage.getItem(key))showGate('locked');else location.reload()}
+ });
+ for(const event of ['pointerdown','keydown','input','wheel','pointermove']){
+  document.addEventListener(event,arm,{passive:true});
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&!mode&&deadline&&Date.now()>=deadline)lockAll();
+ });
+ window.addEventListener('pageshow',e=>{if(e.persisted&&localStorage.getItem(key))lockAll()});
+ if(localStorage.getItem(key))showGate('locked');else await openBook();
+}
 const sharedToken=new URLSearchParams(location.hash.slice(1)).get('doc');
 if(sharedToken!==null){
  $('login').hidden=true;
@@ -161,7 +255,7 @@ if(sharedToken!==null){
   $('reader').hidden=false;say('Chỉ xem · Tải lại trang để đọc bản mới nhất.');
  }else say('Liên kết đã tắt hoặc ghi chú không còn tồn tại.');
 }
-else if(user){$('account').textContent=user.email;$('login').hidden=true;$('app').hidden=false;await load(tab)}
+else if(user){await startNotebook()}
 else say('Nhập email để mở sổ của bạn.');
 }catch(e){say('Chưa kết nối được. '+(e.message||e))}
 </script></html>
