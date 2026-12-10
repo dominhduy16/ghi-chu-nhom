@@ -16,6 +16,7 @@ dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);col
 <section id="app" hidden><nav><button data-tab="personal">Cá nhân</button><button data-tab="team">Nhóm</button><button data-tab="history">Hoạt động</button><button id="reload">Tải lại</button><button id="lockButton">Đặt PIN</button><button id="logout">Đăng xuất</button></nav>
 <section class="sheet" id="groups" hidden>
 <div class="bar"><label>Nhóm đang mở <select id="groupPicker"></select></label><button id="newGroup">+ Tạo nhóm</button></div>
+<div class="bar" id="sessions" hidden><label>Phiên làm việc <select id="sessionPicker"></select></label><button id="startSession">Bắt đầu phiên mới</button><small id="sessionState"></small></div>
 <div id="ownerTools" hidden><div class="bar"><button id="invite">Lấy link tham gia</button><button id="disableInvite">Tắt link mời</button></div>
 <form id="emailMember"><label>Email thành viên<input type="email" required id="newEmail" placeholder="Email đã đăng nhập ứng dụng"></label><button>Thêm vào nhóm</button></form>
 <input id="inviteUrl" readonly hidden aria-label="Liên kết tham gia"></div></section>
@@ -55,12 +56,14 @@ function openNote(r){
  $('attachLabel').hidden=!(r&&tab==='team');$('attachNote').checked=false;
  note=r;dirty=false;$('empty').hidden=!!r;$('editor').hidden=!r;
  if(r){
-  const own=r.author_id===user.id;
+  const own=r.author_id===user.id && (tab==='personal'||!archive);
   const draft=own && JSON.parse(localStorage.getItem(draftKey(r.id))||'null');
   $('title').value=draft?.title??r.title;$('body').value=draft?.body??r.body;
   for(const id of ['title','body']) $(id).readOnly=!own;
-  $('share').hidden=$('del').hidden=$('save').hidden=!own;
+  $('share').hidden=r.author_id!==user.id;
+  $('del').hidden=$('save').hidden=!own;
   if(draft){dirty=true;note={...r,updated_at:draft.base};say('Đã khôi phục bản nháp trên máy. Bấm Lưu ngay để đồng bộ.')}
+  else if(tab==='team'&&archive)say('Phiên đã đóng · Chỉ xem');
   else say(own?'Đã đồng bộ':'Muốn bổ sung ý kiến? Gửi tin trong Thảo luận nhóm.');
  }
  list();
@@ -96,7 +99,34 @@ async function act(fn){
 }
 let selectedGroup=null;
 const legacy='legacy';
+let version=1, latestVersion=1, archive=false;
+let choice=null;
+async function loadSessions(){
+ const base=db.from('note_sessions').select('version,name').order('version',{ascending:false});
+ const items=check(await (selectedGroup===legacy?base.is('group_id',null):base.eq('group_id',selectedGroup)));
+ items.push({version:1,name:'Phiên ban đầu'});
+ latestVersion=items[0].version;
+ version=choice?.group===selectedGroup && items.some(x=>x.version===choice.version)?choice.version:latestVersion;
+ archive=version!==latestVersion;
+ $('sessionPicker').replaceChildren(...items.map(x=>new Option(x.name+' · #'+x.version+(x.version===latestVersion?' (hiện tại)':''),x.version)));
+ $('sessionPicker').value=String(version);
+ $('sessionState').textContent=archive?'Phiên đã đóng · Chỉ xem':'';
+ $('startSession').hidden=archive||(selectedGroup!==legacy&&$('ownerTools').hidden);
+ $('sessions').hidden=false;
+}
+$('sessionPicker').onchange=()=>{
+ const next=Number($('sessionPicker').value);$('sessionPicker').value=String(version);
+ act(async()=>{choice=next===latestVersion?null:{group:selectedGroup,version:next};await load(tab)});
+};
+$('startSession').onclick=()=>act(async()=>{
+ const name=prompt('Đặt tên phiên mới. Phiên hiện tại sẽ đóng và có thể mở lại để xem.', 'Phiên '+(latestVersion+1))?.trim();
+ if(!name)return;
+ if([...name].length>80)throw Error('Tên phiên tối đa 80 ký tự.');
+ check(await db.rpc('start_note_session',{g:selectedGroup===legacy?null:selectedGroup,expected_version:latestVersion,session_name:name}));
+ choice=null;await load('team');say('Đã mở phiên '+name+'. Các thành viên dùng lại nhóm và link mời hiện có.');
+});
 function filterGroup(query){
+ query=query.eq('session_no',version);
  return selectedGroup===legacy?query.is('group_id',null):query.eq('group_id',selectedGroup);
 }
 async function selectGroups(){
@@ -148,12 +178,12 @@ async function handleInvitation(){
  if(incoming)history.replaceState(null,'',location.pathname+location.search);
 }
 const drafts=new Map();
-let chatGroup=null, visibleCount=30, requestNumber=0, refreshing=false;
+let chatDraftKey=null,chatGroup=null, visibleCount=30, requestNumber=0, refreshing=false;
 function switchChat(group){
- if(chatGroup!==null)drafts.set(chatGroup,$('chatText').value);
- chatGroup=group;requestNumber++;refreshing=false;visibleCount=30;
+ if(chatGroup!==null)drafts.set(chatDraftKey,$('chatText').value);
+ chatDraftKey=JSON.stringify([group,version]);chatGroup=group;requestNumber++;refreshing=false;visibleCount=30;
  $('discussion').hidden=group===null;$('messages').replaceChildren();
- $('chatText').value=drafts.get(group)||'';$('chatStatus').textContent='';$('moreChat').hidden=true;
+ $('chatText').value=drafts.get(chatDraftKey)||'';$('chatStatus').textContent='';$('moreChat').hidden=true;
  if(group!==null)refreshChat();
 }
 function renderChat(messages){
@@ -171,7 +201,7 @@ function renderChat(messages){
    link.textContent='↳ '+(rows.find(r=>r.id===m.note_id)?.title||'Mở ghi chú');
    link.onclick=()=>act(async()=>{
     const r=check(await db.from('notes').select('*').eq('id',m.note_id).maybeSingle());
-    if(r){openNote(r);$('editor').scrollIntoView({block:'center'});}
+    if(r&&r.session_no===version){openNote(r);$('editor').scrollIntoView({block:'center'});}
     else say('Ghi chú đã bị xóa.');
    });
    article.append(link);
@@ -208,21 +238,21 @@ let lastSend=null;
 $('postChat').onsubmit=e=>{
  e.preventDefault();
  const group=chatGroup, text=$('chatText').value.trim();
- if(!text||group===null)return;
+ if(!text||group===null||archive)return;
  const noteId=$('attachNote').checked?note?.id:null;
- const signature=JSON.stringify([group,text,noteId]);
+ const signature=JSON.stringify([group,version,text,noteId]);
  const request=lastSend?.signature===signature?lastSend:{signature,id:crypto.randomUUID()};
  lastSend=request;
  act(async()=>{
-  const res=await db.from('note_chat_messages').insert({request_id:request.id,group_id:group===legacy?null:group,note_id:noteId||null,body:text});
+  const res=await db.from('note_chat_messages').insert({request_id:request.id,session_no:version,group_id:group===legacy?null:group,note_id:noteId||null,body:text});
   if(res.error && res.error.code!=='23505')throw res.error;
-  $('chatText').value='';drafts.delete(group);lastSend=null;
+  $('chatText').value='';drafts.delete(chatDraftKey);lastSend=null;
   await refreshChat(true);$('messages').scrollTop=$('messages').scrollHeight;
  });
 };
 setInterval(()=>refreshChat(),5000);
 async function load(next){
- switchChat(null);
+ switchChat(null);$('sessions').hidden=true;archive=false;
  tab=next;rows=[];openNote(null);$('search').value='';
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  const history=tab==='history';$('history').replaceChildren();$('history').hidden=!history;$('workspace').hidden=history;
@@ -232,6 +262,8 @@ async function load(next){
   await selectGroups();
   if(!selectedGroup){say('Tạo nhóm mới hoặc mở link mời để tham gia một nhóm.');return}
  }
+ if(tab!=='personal')await loadSessions();
+ $('postChat').hidden=archive;
  if(tab==='team')switchChat(selectedGroup);
  if(history){
   const events=check(await filterGroup(db.from('team_activity').select('*')).order('happened_at',{ascending:false}).limit(100));
@@ -243,13 +275,13 @@ async function load(next){
   }
   for(const e of merged){
    const b=document.createElement('button');b.className='item';b.textContent=new Date(e.happened_at).toLocaleString('vi-VN')+' · '+e.actor_email+' '+({create:'tạo',update:'sửa',delete:'xóa'}[e.action])+' · '+e.note_title;
-   b.onclick=()=>act(async()=>{await load('team');const r=rows.find(x=>x.id===e.note_id) || check(await db.from('notes').select('*').eq('id',e.note_id).maybeSingle());if(r)openNote(r);else say('Ghi chú này đã được xóa.')});$('history').append(b);
+   b.onclick=()=>act(async()=>{await load('team');const r=rows.find(x=>x.id===e.note_id) || check(await db.from('notes').select('*').eq('id',e.note_id).maybeSingle());if(r&&r.session_no===version)openNote(r);else say('Ghi chú này đã được xóa.')});$('history').append(b);
   }
   say(events.length?'Hoạt động gần đây':'Nhóm chưa có hoạt động.');return;
  }
  const query=db.from('notes').select('*').eq('scope',tab);
  rows=check(await (tab==='team'?filterGroup(query):query).order('updated_at',{ascending:false}));
- $('add').disabled=false;list();say(rows.length?'Chọn ghi chú để mở.':'Sổ này chưa có ghi chú.');
+ $('add').disabled=tab==='team'&&archive;list();say(rows.length?'Chọn ghi chú để mở.':'Sổ này chưa có ghi chú.');
 }
 $('login').onsubmit=async e=>{
  e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
@@ -260,7 +292,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>act(()=>load(b.
 $('search').oninput=list;$('title').oninput=$('body').oninput=edit;
 $('save').onclick=()=>act(()=>{});$('reload').onclick=()=>act(()=>load(tab));
 $('add').onclick=()=>act(async()=>{
- const r=check(await db.from('notes').insert({scope:tab,group_id:tab==='team'&&selectedGroup!==legacy?selectedGroup:null,title:'',body:''}).select().single());
+ const r=check(await db.from('notes').insert({scope:tab,session_no:tab==='team'?version:1,group_id:tab==='team'&&selectedGroup!==legacy?selectedGroup:null,title:'',body:''}).select().single());
  rows.unshift(r);openNote(r);setTimeout(()=>$('body').focus(),0);
 });
 $('del').onclick=()=>{if(confirm('Xóa ghi chú này?'))act(async()=>{
