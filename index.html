@@ -3,7 +3,7 @@
 <title>Sổ ghi chú nhóm</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#26382e;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:5vh auto;padding:24px}header,.bar,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #c8cfc3;margin-bottom:24px}h1{font:38px Georgia,serif;margin:0 0 12px}button,input,textarea{font:inherit;border:1px solid #aeb9ab;border-radius:8px;padding:8px 12px}button{background:white;color:inherit;cursor:pointer}button.active,.primary{background:#285a40;color:white}button:disabled{opacity:.55}input,textarea{max-width:100%;background:#fffefa;color:inherit}nav{margin-bottom:16px}.grid{display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:20px;margin-top:18px}.sheet,aside,form{background:#fffefa;border:1px solid #d7dccf;padding:16px;border-radius:12px}aside input,.sheet input,.sheet textarea{width:100%}.sheet textarea{min-height:35vh;margin:10px 0;resize:vertical}.item{display:block;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere}.hint,small{color:#56675b}#status{min-height:1.5em}form{max-width:500px}form input{margin:8px 0;width:100%}[hidden]{display:none!important}@media(max-width:640px){main{padding:14px}.grid{grid-template-columns:1fr}aside{max-height:240px;overflow:auto}}
-dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);color:inherit}dialog input{width:100%}dialog::backdrop{background:#172c2255}#readBody{white-space:pre-wrap;overflow-wrap:anywhere}#readTitle{overflow-wrap:anywhere}#groups{margin-top:14px}#groups select{font:inherit;padding:6px;max-width:100%}#ownerTools{margin-top:12px}#emailMember{padding:0;border:0;margin:12px 0}#inviteUrl{width:100%}</style>
+dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);color:inherit}dialog input{width:100%}dialog::backdrop{background:#172c2255}#readBody{white-space:pre-wrap;overflow-wrap:anywhere}#readTitle{overflow-wrap:anywhere}#groups{margin-top:14px}#groups select{font:inherit;padding:6px;max-width:100%}#ownerTools{margin-top:12px}#emailMember{padding:0;border:0;margin:12px 0}#inviteUrl{width:100%}#discussion{margin-top:16px}#discussion h2{font:24px Georgia,serif;margin:0 0 8px}#messages{max-height:270px;overflow:auto}#messages article{padding:8px 4px;border-bottom:1px solid #deded7}#messages p{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}#messages small{display:block}#postChat{border:0;max-width:none;padding:8px 0}#chatText{display:block;width:100%;margin:4px 0}#attachNote{width:auto}#attachLabel{margin-right:12px}</style>
 <main><header><h1>Sổ ghi chú</h1><span id="account"></span></header>
 <form id="login"><label>Email của bạn<input id="email" type="email" autocomplete="email" required></label><button class="primary">Gửi liên kết đăng nhập</button></form>
 <form id="gate" hidden>
@@ -19,6 +19,11 @@ dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);col
 <div id="ownerTools" hidden><div class="bar"><button id="invite">Lấy link tham gia</button><button id="disableInvite">Tắt link mời</button></div>
 <form id="emailMember"><label>Email thành viên<input type="email" required id="newEmail" placeholder="Email đã đăng nhập ứng dụng"></label><button>Thêm vào nhóm</button></form>
 <input id="inviteUrl" readonly hidden aria-label="Liên kết tham gia"></div></section>
+<section id="discussion" class="sheet" hidden><h2>Thảo luận nhóm</h2>
+<button id="moreChat" hidden>Tin cũ hơn</button><div id="messages"></div>
+<form id="postChat"><label for="chatText">Tin nhắn</label><textarea id="chatText" maxlength="8000" rows="2" required placeholder="Viết cho nhóm…"></textarea>
+<label id="attachLabel" hidden><input type="checkbox" id="attachNote"> Gắn với ghi chú đang mở</label>
+<button class="primary">Gửi</button></form><small id="chatStatus" role="status"></small></section>
 <div id="workspace" class="grid"><aside><button class="primary" id="add">+ Ghi chú mới</button><input id="search" placeholder="Tìm ghi chú" aria-label="Tìm ghi chú"><div id="list"></div></aside>
 <div class="sheet"><p id="empty">Chọn một ghi chú hoặc bấm “+ Ghi chú mới”.</p><div id="editor" hidden><input id="title" placeholder="Tiêu đề" aria-label="Tiêu đề"><textarea id="body" placeholder="Gõ ghi chú…" aria-label="Nội dung"></textarea><div class="bar"><button id="save">Lưu ngay</button><button id="share">Chia sẻ</button><button id="del">Xóa</button></div></div></div></div>
 <dialog id="sharing"><h2>Chia sẻ ghi chú</h2>
@@ -47,6 +52,7 @@ function list(){
  }
 }
 function openNote(r){
+ $('attachLabel').hidden=!(r&&tab==='team');$('attachNote').checked=false;
  note=r;dirty=false;$('empty').hidden=!!r;$('editor').hidden=!r;
  if(r){
   const own=r.author_id===user.id;
@@ -55,7 +61,7 @@ function openNote(r){
   for(const id of ['title','body']) $(id).readOnly=!own;
   $('share').hidden=$('del').hidden=$('save').hidden=!own;
   if(draft){dirty=true;note={...r,updated_at:draft.base};say('Đã khôi phục bản nháp trên máy. Bấm Lưu ngay để đồng bộ.')}
-  else say(own?'Đã đồng bộ':'Ghi chú của thành viên khác · Chỉ xem');
+  else say(own?'Đã đồng bộ':'Muốn bổ sung ý kiến? Gửi tin trong Thảo luận nhóm.');
  }
  list();
 }
@@ -141,7 +147,82 @@ async function handleInvitation(){
  localStorage.removeItem(pendingKey);
  if(incoming)history.replaceState(null,'',location.pathname+location.search);
 }
+const drafts=new Map();
+let chatGroup=null, visibleCount=30, requestNumber=0, refreshing=false;
+function switchChat(group){
+ if(chatGroup!==null)drafts.set(chatGroup,$('chatText').value);
+ chatGroup=group;requestNumber++;refreshing=false;visibleCount=30;
+ $('discussion').hidden=group===null;$('messages').replaceChildren();
+ $('chatText').value=drafts.get(group)||'';$('chatStatus').textContent='';$('moreChat').hidden=true;
+ if(group!==null)refreshChat();
+}
+function renderChat(messages){
+ const box=$('messages'),oldHeight=box.scrollHeight,oldTop=box.scrollTop;
+ const nearEnd=oldHeight-oldTop-box.clientHeight<24;
+ const older=box.dataset.older==='yes';
+ box.dataset.older='';
+ box.replaceChildren();
+ for(const m of messages.reverse()){
+  const article=document.createElement('article'),by=document.createElement('small'),body=document.createElement('p');
+  by.textContent=m.author_email+' · '+new Date(m.sent_at).toLocaleString('vi-VN');
+  body.textContent=m.body;article.append(by,body);
+  if(m.note_id){
+   const link=document.createElement('button');
+   link.textContent='↳ '+(rows.find(r=>r.id===m.note_id)?.title||'Mở ghi chú');
+   link.onclick=()=>act(async()=>{
+    const r=check(await db.from('notes').select('*').eq('id',m.note_id).maybeSingle());
+    if(r){openNote(r);$('editor').scrollIntoView({block:'center'});}
+    else say('Ghi chú đã bị xóa.');
+   });
+   article.append(link);
+  }
+  box.append(article);
+ }
+ box.scrollTop=older?oldTop+box.scrollHeight-oldHeight:nearEnd?box.scrollHeight:oldTop;
+}
+async function refreshChat(force=false){
+ if(chatGroup===null||$('app').hidden||document.hidden||(refreshing&&!force))return;
+ refreshing=true;const id=++requestNumber;
+ try{
+  const data=[];
+  let before=null;
+  while(data.length<=visibleCount){
+   const pageSize=Math.min(200,visibleCount+1-data.length);
+   let query=filterGroup(db.from('note_chat_messages').select('seq,author_email,body,note_id,sent_at'));
+   if(before!==null)query=query.lt('seq',before);
+   const page=check(await query.order('seq',{ascending:false}).limit(pageSize));
+   if(id!==requestNumber)return;
+   data.push(...page);
+   if(page.length<pageSize||data.length>visibleCount)break;
+   before=page.at(-1).seq;
+  }
+  if(id!==requestNumber)return;
+  $('moreChat').hidden=data.length<=visibleCount;
+  renderChat(data.slice(0,visibleCount));
+  $('chatStatus').textContent=data.length?'':'Chưa có tin nhắn trong nhóm.';
+ }catch(e){if(id===requestNumber)$('chatStatus').textContent=message(e)}
+ finally{if(id===requestNumber)refreshing=false}
+}
+$('moreChat').onclick=()=>{visibleCount+=30;$('messages').dataset.older='yes';refreshChat(true)};
+let lastSend=null;
+$('postChat').onsubmit=e=>{
+ e.preventDefault();
+ const group=chatGroup, text=$('chatText').value.trim();
+ if(!text||group===null)return;
+ const noteId=$('attachNote').checked?note?.id:null;
+ const signature=JSON.stringify([group,text,noteId]);
+ const request=lastSend?.signature===signature?lastSend:{signature,id:crypto.randomUUID()};
+ lastSend=request;
+ act(async()=>{
+  const res=await db.from('note_chat_messages').insert({request_id:request.id,group_id:group===legacy?null:group,note_id:noteId||null,body:text});
+  if(res.error && res.error.code!=='23505')throw res.error;
+  $('chatText').value='';drafts.delete(group);lastSend=null;
+  await refreshChat(true);$('messages').scrollTop=$('messages').scrollHeight;
+ });
+};
+setInterval(()=>refreshChat(),5000);
 async function load(next){
+ switchChat(null);
  tab=next;rows=[];openNote(null);$('search').value='';
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  const history=tab==='history';$('history').replaceChildren();$('history').hidden=!history;$('workspace').hidden=history;
@@ -151,6 +232,7 @@ async function load(next){
   await selectGroups();
   if(!selectedGroup){say('Tạo nhóm mới hoặc mở link mời để tham gia một nhóm.');return}
  }
+ if(tab==='team')switchChat(selectedGroup);
  if(history){
   const events=check(await filterGroup(db.from('team_activity').select('*')).order('happened_at',{ascending:false}).limit(100));
   const merged=[];
