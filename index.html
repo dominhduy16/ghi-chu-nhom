@@ -3,7 +3,7 @@
 <title>Sổ ghi chú nhóm</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#26382e;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:5vh auto;padding:24px}header,.bar,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #c8cfc3;margin-bottom:24px}h1{font:38px Georgia,serif;margin:0 0 12px}button,input,textarea{font:inherit;border:1px solid #aeb9ab;border-radius:8px;padding:8px 12px}button{background:white;color:inherit;cursor:pointer}button.active,.primary{background:#285a40;color:white}button:disabled{opacity:.55}input,textarea{max-width:100%;background:#fffefa;color:inherit}nav{margin-bottom:16px}.grid{display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:20px;margin-top:18px}.sheet,aside,form{background:#fffefa;border:1px solid #d7dccf;padding:16px;border-radius:12px}aside input,.sheet input,.sheet textarea{width:100%}.sheet textarea{min-height:35vh;margin:10px 0;resize:vertical}.item{display:block;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere}.hint,small{color:#56675b}#status{min-height:1.5em}form{max-width:500px}form input{margin:8px 0;width:100%}[hidden]{display:none!important}@media(max-width:640px){main{padding:14px}.grid{grid-template-columns:1fr}aside{max-height:240px;overflow:auto}}
-dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);color:inherit}dialog input{width:100%}dialog::backdrop{background:#172c2255}#readBody{white-space:pre-wrap;overflow-wrap:anywhere}#readTitle{overflow-wrap:anywhere}</style>
+dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);color:inherit}dialog input{width:100%}dialog::backdrop{background:#172c2255}#readBody{white-space:pre-wrap;overflow-wrap:anywhere}#readTitle{overflow-wrap:anywhere}#groups{margin-top:14px}#groups select{font:inherit;padding:6px;max-width:100%}#ownerTools{margin-top:12px}#emailMember{padding:0;border:0;margin:12px 0}#inviteUrl{width:100%}</style>
 <main><header><h1>Sổ ghi chú</h1><span id="account"></span></header>
 <form id="login"><label>Email của bạn<input id="email" type="email" autocomplete="email" required></label><button class="primary">Gửi liên kết đăng nhập</button></form>
 <form id="gate" hidden>
@@ -14,6 +14,11 @@ dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);col
 <button class="primary" id="submitPin">Mở khóa</button> <button type="button" id="cancelPin" hidden>Hủy</button>
 <p id="pinMsg" role="status"></p></form>
 <section id="app" hidden><nav><button data-tab="personal">Cá nhân</button><button data-tab="team">Nhóm</button><button data-tab="history">Hoạt động</button><button id="reload">Tải lại</button><button id="lockButton">Đặt PIN</button><button id="logout">Đăng xuất</button></nav>
+<section class="sheet" id="groups" hidden>
+<div class="bar"><label>Nhóm đang mở <select id="groupPicker"></select></label><button id="newGroup">+ Tạo nhóm</button></div>
+<div id="ownerTools" hidden><div class="bar"><button id="invite">Lấy link tham gia</button><button id="disableInvite">Tắt link mời</button></div>
+<form id="emailMember"><label>Email thành viên<input type="email" required id="newEmail" placeholder="Email đã đăng nhập ứng dụng"></label><button>Thêm vào nhóm</button></form>
+<input id="inviteUrl" readonly hidden aria-label="Liên kết tham gia"></div></section>
 <div id="workspace" class="grid"><aside><button class="primary" id="add">+ Ghi chú mới</button><input id="search" placeholder="Tìm ghi chú" aria-label="Tìm ghi chú"><div id="list"></div></aside>
 <div class="sheet"><p id="empty">Chọn một ghi chú hoặc bấm “+ Ghi chú mới”.</p><div id="editor" hidden><input id="title" placeholder="Tiêu đề" aria-label="Tiêu đề"><textarea id="body" placeholder="Gõ ghi chú…" aria-label="Nội dung"></textarea><div class="bar"><button id="save">Lưu ngay</button><button id="share">Chia sẻ</button><button id="del">Xóa</button></div></div></div></div>
 <dialog id="sharing"><h2>Chia sẻ ghi chú</h2>
@@ -83,17 +88,71 @@ async function act(fn){
  $('app').inert=true;
  try{await store();await fn()}catch(e){say(message(e))}finally{busy=false;$('app').inert=false}
 }
+let selectedGroup=null;
+const legacy='legacy';
+function filterGroup(query){
+ return selectedGroup===legacy?query.is('group_id',null):query.eq('group_id',selectedGroup);
+}
+async function selectGroups(){
+ const groups=check(await db.from('note_groups').select('id,name,owner_id').order('name'));
+ const legacyMember=check(await db.from('team_members').select('user_id').eq('user_id',user.id).maybeSingle());
+ if(legacyMember)groups.unshift({id:legacy,name:'Nhóm chung (cũ)'});
+ if(!groups.some(g=>g.id===selectedGroup))selectedGroup=groups[0]?.id??null;
+ $('groupPicker').replaceChildren(...groups.map(g=>new Option(g.name,g.id)));
+ $('groupPicker').value=selectedGroup||'';
+ $('ownerTools').hidden=!groups.some(g=>g.id===selectedGroup&&g.owner_id===user.id);
+ $('inviteUrl').value='';$('inviteUrl').hidden=true;$('newEmail').value='';
+}
+$('groupPicker').onchange=()=>{const next=$('groupPicker').value;$('groupPicker').value=selectedGroup;act(async()=>{selectedGroup=next;await load(tab)})};
+$('newGroup').onclick=()=>act(async()=>{
+ const name=prompt('Tên nhóm mới (1–80 ký tự)')?.trim();
+ if(!name)return;
+ if([...name].length>80)throw Error('Tên nhóm tối đa 80 ký tự.');
+ selectedGroup=check(await db.rpc('create_note_group',{group_name:name}));await load('team');
+});
+async function groupAction(op,email=null){
+ return check(await db.rpc('manage_group_invite',{g:selectedGroup,op,target_email:email}));
+}
+$('emailMember').onsubmit=e=>{e.preventDefault();act(async()=>say(await groupAction('email',$('newEmail').value.trim())))};
+$('invite').onclick=()=>act(async()=>{
+ const token=await groupAction('link');
+ const url=location.origin+location.pathname+'#join='+token;
+ $('inviteUrl').value=url;$('inviteUrl').hidden=false;
+ try{await navigator.clipboard.writeText(url);say('Đã sao chép link. Gửi cho người bạn muốn mời.')}
+ catch{say('Sao chép đường link trong ô để mời thành viên.')}
+});
+$('disableInvite').onclick=()=>act(async()=>{
+ if(!confirm('Tắt link mời hiện tại? Thành viên đã tham gia vẫn ở trong nhóm.'))return;
+ await groupAction('disable');$('inviteUrl').hidden=true;$('inviteUrl').value='';say('Đã tắt link mời.');
+});
+const pendingKey='ghichu-pending-join';
+const incoming=new URLSearchParams(location.hash.slice(1)).get('join');
+if(incoming && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(incoming))localStorage.setItem(pendingKey,incoming);
+async function handleInvitation(){
+ const invitation=localStorage.getItem(pendingKey);
+ if(!invitation)return;
+ const preview=check(await db.rpc('accept_note_invite',{invitation,join_now:false}))[0];
+ if(!preview)say('Link mời đã tắt hoặc không còn hợp lệ.');
+ else if(confirm('Tham gia nhóm “'+preview.group_name+'” với email '+user.email+'?')){
+  const joined=check(await db.rpc('accept_note_invite',{invitation,join_now:true}))[0];
+  if(joined){selectedGroup=joined.group_id;await load('team');say('Bạn đã vào nhóm '+joined.group_name+'.')}
+  else say('Link mời đã tắt.');
+ }
+ localStorage.removeItem(pendingKey);
+ if(incoming)history.replaceState(null,'',location.pathname+location.search);
+}
 async function load(next){
  tab=next;rows=[];openNote(null);$('search').value='';
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  const history=tab==='history';$('history').replaceChildren();$('history').hidden=!history;$('workspace').hidden=history;
  $('add').disabled=true;
+ $('groups').hidden=tab==='personal';
  if(tab!=='personal'){
-  const membership=check(await db.from('team_members').select('user_id').eq('user_id',user.id).maybeSingle());
-  if(!membership){say('Email này chưa được thêm vào nhóm. Bạn vẫn dùng được sổ Cá nhân.');return}
+  await selectGroups();
+  if(!selectedGroup){say('Tạo nhóm mới hoặc mở link mời để tham gia một nhóm.');return}
  }
  if(history){
-  const events=check(await db.from('team_activity').select('*').order('happened_at',{ascending:false}).limit(100));
+  const events=check(await filterGroup(db.from('team_activity').select('*')).order('happened_at',{ascending:false}).limit(100));
   const merged=[];
   for(const e of events){
    const last=merged.at(-1);
@@ -106,7 +165,8 @@ async function load(next){
   }
   say(events.length?'Hoạt động gần đây':'Nhóm chưa có hoạt động.');return;
  }
- rows=check(await db.from('notes').select('*').eq('scope',tab).order('updated_at',{ascending:false}));
+ const query=db.from('notes').select('*').eq('scope',tab);
+ rows=check(await (tab==='team'?filterGroup(query):query).order('updated_at',{ascending:false}));
  $('add').disabled=false;list();say(rows.length?'Chọn ghi chú để mở.':'Sổ này chưa có ghi chú.');
 }
 $('login').onsubmit=async e=>{
@@ -118,7 +178,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>act(()=>load(b.
 $('search').oninput=list;$('title').oninput=$('body').oninput=edit;
 $('save').onclick=()=>act(()=>{});$('reload').onclick=()=>act(()=>load(tab));
 $('add').onclick=()=>act(async()=>{
- const r=check(await db.from('notes').insert({scope:tab,title:'',body:''}).select().single());
+ const r=check(await db.from('notes').insert({scope:tab,group_id:tab==='team'&&selectedGroup!==legacy?selectedGroup:null,title:'',body:''}).select().single());
  rows.unshift(r);openNote(r);setTimeout(()=>$('body').focus(),0);
 });
 $('del').onclick=()=>{if(confirm('Xóa ghi chú này?'))act(async()=>{
@@ -205,7 +265,7 @@ async function startNotebook(){
   $('gate').reset();$('gate').hidden=true;$('status').hidden=false;$('app').hidden=false;
   $('lockButton').textContent=localStorage.getItem(key)?'Khóa ngay':'Đặt PIN';
   arm();
-  if(!loaded){await load(tab);loaded=true}
+  if(!loaded){await load(tab);await handleInvitation();loaded=true}
  }
  $('lockButton').onclick=()=>localStorage.getItem(key)?lockAll():showGate('setup');
  $('cancelPin').onclick=()=>openBook();
@@ -256,6 +316,6 @@ if(sharedToken!==null){
  }else say('Liên kết đã tắt hoặc ghi chú không còn tồn tại.');
 }
 else if(user){await startNotebook()}
-else say('Nhập email để mở sổ của bạn.');
+else say(localStorage.getItem(pendingKey)?'Đăng nhập để xem và xác nhận lời mời. Nếu mở email trên thiết bị khác, mở lại link mời ở đó.':'Nhập email để mở sổ của bạn.');
 }catch(e){say('Chưa kết nối được. '+(e.message||e))}
 </script></html>
