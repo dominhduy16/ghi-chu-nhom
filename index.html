@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sổ ghi chú nhóm</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#26382e;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:5vh auto;padding:24px}header,.bar,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #c8cfc3;margin-bottom:24px}h1{font:38px Georgia,serif;margin:0 0 12px}button,input,textarea{font:inherit;border:1px solid #aeb9ab;border-radius:8px;padding:8px 12px}button{background:white;color:inherit;cursor:pointer}button.active,.primary{background:#285a40;color:white}button:disabled{opacity:.55}input,textarea{max-width:100%;background:#fffefa;color:inherit}nav{margin-bottom:16px}.grid{display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:20px;margin-top:18px}.sheet,aside,form{background:#fffefa;border:1px solid #d7dccf;padding:16px;border-radius:12px}aside input,.sheet input,.sheet textarea{width:100%}.sheet textarea{min-height:35vh;margin:10px 0;resize:vertical}.item{display:block;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere}.hint,small{color:#56675b}#status{min-height:1.5em}form{max-width:500px}form input{margin:8px 0;width:100%}[hidden]{display:none!important}@media(max-width:640px){main{padding:14px}.grid{grid-template-columns:1fr}aside{max-height:240px;overflow:auto}}
+</style>
+<main><header><h1>Sổ ghi chú</h1><span id="account"></span></header>
+<form id="login"><label>Email của bạn<input id="email" type="email" autocomplete="email" required></label><button class="primary">Gửi liên kết đăng nhập</button></form>
+<section id="app" hidden><nav><button data-tab="personal">Cá nhân</button><button data-tab="team">Nhóm</button><button data-tab="history">Hoạt động</button><button id="reload">Tải lại</button><button id="logout">Đăng xuất</button></nav>
+<div id="workspace" class="grid"><aside><button class="primary" id="add">+ Ghi chú mới</button><input id="search" placeholder="Tìm ghi chú" aria-label="Tìm ghi chú"><div id="list"></div></aside>
+<div class="sheet"><p id="empty">Chọn một ghi chú hoặc bấm “+ Ghi chú mới”.</p><div id="editor" hidden><input id="title" placeholder="Tiêu đề" aria-label="Tiêu đề"><textarea id="body" placeholder="Gõ ghi chú…" aria-label="Nội dung"></textarea><div class="bar"><button id="save">Lưu ngay</button><button id="del">Xóa</button></div></div></div></div>
+<div id="history" hidden></div></section><p id="status" role="status">Đang kết nối…</p></main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const say = message => $('status').textContent = message;
+try {
+const {createClient} = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm');
+const db = createClient('https://zovapycbrqqjlpvvorzb.supabase.co','sb_publishable_hsKuz30BaD8H3HoFdAtSpQ_OMuCoKUn');
+let tab='personal', rows=[], note=null, timer, dirty=false, writing=null, busy=false;
+const {data:{session},error:sessionError}=await db.auth.getSession();
+if(sessionError) throw sessionError;
+const user=session?.user;
+const check = result => { if(result.error) throw result.error; return result.data };
+const message = e => e?.message || String(e);
+const draftKey = id => 'ghichu:'+user.id+':'+id;
+function list(){
+ $('list').replaceChildren();
+ for(const r of rows.filter(r=>(r.title+' '+r.body).toLocaleLowerCase().includes($('search').value.toLocaleLowerCase()))){
+  const b=document.createElement('button'); b.className='item'+(r.id===note?.id?' active':''); b.textContent=r.title||'Ghi chú chưa đặt tên';
+  b.onclick=()=>act(()=>openNote(r)); $('list').append(b);
+ }
+}
+function openNote(r){
+ note=r;dirty=false;$('empty').hidden=!!r;$('editor').hidden=!r;
+ if(r){
+  const own=r.author_id===user.id;
+  const draft=own && JSON.parse(localStorage.getItem(draftKey(r.id))||'null');
+  $('title').value=draft?.title??r.title;$('body').value=draft?.body??r.body;
+  for(const id of ['title','body']) $(id).readOnly=!own;
+  $('del').hidden=$('save').hidden=!own;
+  if(draft){dirty=true;note={...r,updated_at:draft.base};say('Đã khôi phục bản nháp trên máy. Bấm Lưu ngay để đồng bộ.')}
+  else say(own?'Đã đồng bộ':'Ghi chú của thành viên khác · Chỉ xem');
+ }
+ list();
+}
+async function store(){
+ if(writing){await writing;if(dirty)return store();return}
+ if(!dirty||!note)return;
+ clearTimeout(timer);
+ const r=note, title=$('title').value, body=$('body').value;
+ writing=(async()=>{
+  const result=check(await db.from('notes').update({title,body}).eq('id',r.id).eq('updated_at',r.updated_at).select().maybeSingle());
+  if(!result)throw Error('Ghi chú đã thay đổi trên máy khác hoặc quyền truy cập đã đổi. Hãy sao chép bản nháp, rồi tải lại trang.');
+  rows=rows.map(row=>row.id===result.id?result:row);note=result;
+  dirty=title!==$('title').value||body!==$('body').value;
+  if(dirty)keepDraft();else{localStorage.removeItem(draftKey(r.id));say('Đã đồng bộ')}
+  list();
+ })();
+ try{await writing}finally{writing=null}
+ if(dirty)await store();
+}
+function keepDraft(){
+ localStorage.setItem(draftKey(note.id),JSON.stringify({title:$('title').value,body:$('body').value,base:note.updated_at}));
+}
+function edit(){
+ if(!note)return;dirty=true;
+ try{keepDraft();say('Đã lưu trên máy này · Đang chờ đồng bộ')}catch{say('Trình duyệt chưa lưu được bản nháp')}
+ clearTimeout(timer);timer=setTimeout(()=>store().catch(e=>say(message(e))),1100);
+}
+async function act(fn){
+ if(busy)return;busy=true;
+ $('app').inert=true;
+ try{await store();await fn()}catch(e){say(message(e))}finally{busy=false;$('app').inert=false}
+}
+async function load(next){
+ tab=next;rows=[];openNote(null);$('search').value='';
+ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ const history=tab==='history';$('history').replaceChildren();$('history').hidden=!history;$('workspace').hidden=history;
+ $('add').disabled=true;
+ if(tab!=='personal'){
+  const membership=check(await db.from('team_members').select('user_id').eq('user_id',user.id).maybeSingle());
+  if(!membership){say('Email này chưa được thêm vào nhóm. Bạn vẫn dùng được sổ Cá nhân.');return}
+ }
+ if(history){
+  const events=check(await db.from('team_activity').select('*').order('happened_at',{ascending:false}).limit(100));
+  const merged=[];
+  for(const e of events){
+   const last=merged.at(-1);
+   if(last && e.action==='update' && last.action==='update' && last.actor_email===e.actor_email && last.note_id===e.note_id && Date.parse(last.happened_at)-Date.parse(e.happened_at)<300000)continue;
+   merged.push(e);
+  }
+  for(const e of merged){
+   const b=document.createElement('button');b.className='item';b.textContent=new Date(e.happened_at).toLocaleString('vi-VN')+' · '+e.actor_email+' '+({create:'tạo',update:'sửa',delete:'xóa'}[e.action])+' · '+e.note_title;
+   b.onclick=()=>act(async()=>{await load('team');const r=rows.find(x=>x.id===e.note_id) || check(await db.from('notes').select('*').eq('id',e.note_id).maybeSingle());if(r)openNote(r);else say('Ghi chú này đã được xóa.')});$('history').append(b);
+  }
+  say(events.length?'Hoạt động gần đây':'Nhóm chưa có hoạt động.');return;
+ }
+ rows=check(await db.from('notes').select('*').eq('scope',tab).order('updated_at',{ascending:false}));
+ $('add').disabled=false;list();say(rows.length?'Chọn ghi chú để mở.':'Sổ này chưa có ghi chú.');
+}
+$('login').onsubmit=async e=>{
+ e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+ try{check(await db.auth.signInWithOtp({email:$('email').value.trim(),options:{emailRedirectTo:location.origin+location.pathname}}));say('Kiểm tra email và mở liên kết trên thiết bị bạn muốn đăng nhập.')}
+ catch(err){say(message(err))}finally{b.disabled=false}
+};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>act(()=>load(b.dataset.tab)));
+$('search').oninput=list;$('title').oninput=$('body').oninput=edit;
+$('save').onclick=()=>act(()=>{});$('reload').onclick=()=>act(()=>load(tab));
+$('add').onclick=()=>act(async()=>{
+ const r=check(await db.from('notes').insert({scope:tab,title:'',body:''}).select().single());
+ rows.unshift(r);openNote(r);setTimeout(()=>$('body').focus(),0);
+});
+$('del').onclick=()=>{if(confirm('Xóa ghi chú này?'))act(async()=>{
+ const removed=check(await db.from('notes').delete().eq('id',note.id).eq('updated_at',note.updated_at).select('id').maybeSingle());
+ if(!removed)throw Error('Ghi chú đã thay đổi. Hãy tải lại.');
+ localStorage.removeItem(draftKey(note.id));await load(tab);
+})};
+$('logout').onclick=()=>act(async()=>{check(await db.auth.signOut({scope:'local'}));location.reload()});
+window.addEventListener('online',()=>store().catch(e=>say(message(e))));
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+if(user){$('account').textContent=user.email;$('login').hidden=true;$('app').hidden=false;await load(tab)}
+else say('Nhập email để mở sổ của bạn.');
+}catch(e){say('Chưa kết nối được. '+(e.message||e))}
+</script></html>
