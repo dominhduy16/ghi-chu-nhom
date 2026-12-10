@@ -3,13 +3,17 @@
 <title>Sổ ghi chú nhóm</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#26382e;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:5vh auto;padding:24px}header,.bar,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #c8cfc3;margin-bottom:24px}h1{font:38px Georgia,serif;margin:0 0 12px}button,input,textarea{font:inherit;border:1px solid #aeb9ab;border-radius:8px;padding:8px 12px}button{background:white;color:inherit;cursor:pointer}button.active,.primary{background:#285a40;color:white}button:disabled{opacity:.55}input,textarea{max-width:100%;background:#fffefa;color:inherit}nav{margin-bottom:16px}.grid{display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:20px;margin-top:18px}.sheet,aside,form{background:#fffefa;border:1px solid #d7dccf;padding:16px;border-radius:12px}aside input,.sheet input,.sheet textarea{width:100%}.sheet textarea{min-height:35vh;margin:10px 0;resize:vertical}.item{display:block;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere}.hint,small{color:#56675b}#status{min-height:1.5em}form{max-width:500px}form input{margin:8px 0;width:100%}[hidden]{display:none!important}@media(max-width:640px){main{padding:14px}.grid{grid-template-columns:1fr}aside{max-height:240px;overflow:auto}}
-</style>
+dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);color:inherit}dialog input{width:100%}dialog::backdrop{background:#172c2255}#readBody{white-space:pre-wrap;overflow-wrap:anywhere}#readTitle{overflow-wrap:anywhere}</style>
 <main><header><h1>Sổ ghi chú</h1><span id="account"></span></header>
 <form id="login"><label>Email của bạn<input id="email" type="email" autocomplete="email" required></label><button class="primary">Gửi liên kết đăng nhập</button></form>
 <section id="app" hidden><nav><button data-tab="personal">Cá nhân</button><button data-tab="team">Nhóm</button><button data-tab="history">Hoạt động</button><button id="reload">Tải lại</button><button id="logout">Đăng xuất</button></nav>
 <div id="workspace" class="grid"><aside><button class="primary" id="add">+ Ghi chú mới</button><input id="search" placeholder="Tìm ghi chú" aria-label="Tìm ghi chú"><div id="list"></div></aside>
-<div class="sheet"><p id="empty">Chọn một ghi chú hoặc bấm “+ Ghi chú mới”.</p><div id="editor" hidden><input id="title" placeholder="Tiêu đề" aria-label="Tiêu đề"><textarea id="body" placeholder="Gõ ghi chú…" aria-label="Nội dung"></textarea><div class="bar"><button id="save">Lưu ngay</button><button id="del">Xóa</button></div></div></div></div>
-<div id="history" hidden></div></section><p id="status" role="status">Đang kết nối…</p></main>
+<div class="sheet"><p id="empty">Chọn một ghi chú hoặc bấm “+ Ghi chú mới”.</p><div id="editor" hidden><input id="title" placeholder="Tiêu đề" aria-label="Tiêu đề"><textarea id="body" placeholder="Gõ ghi chú…" aria-label="Nội dung"></textarea><div class="bar"><button id="save">Lưu ngay</button><button id="share">Chia sẻ</button><button id="del">Xóa</button></div></div></div></div>
+<dialog id="sharing"><h2>Chia sẻ ghi chú</h2>
+<p>Ai có liên kết đều đọc được nội dung và các cập nhật của ghi chú này.</p>
+<input id="link" readonly aria-label="Liên kết xem ghi chú" hidden>
+<p class="bar"><button id="enable">Tạo liên kết xem</button><button id="copy" hidden>Sao chép link</button><button id="disable" hidden>Tắt liên kết</button><button id="close">Đóng</button></p><small id="feedback" role="status"></small></dialog>
+<div id="history" hidden></div></section><article class="sheet" id="reader" hidden><h2 id="readTitle"></h2><div id="readBody"></div></article><p id="status" role="status">Đang kết nối…</p></main>
 <script type="module">
 const $ = id => document.getElementById(id);
 const say = message => $('status').textContent = message;
@@ -37,7 +41,7 @@ function openNote(r){
   const draft=own && JSON.parse(localStorage.getItem(draftKey(r.id))||'null');
   $('title').value=draft?.title??r.title;$('body').value=draft?.body??r.body;
   for(const id of ['title','body']) $(id).readOnly=!own;
-  $('del').hidden=$('save').hidden=!own;
+  $('share').hidden=$('del').hidden=$('save').hidden=!own;
   if(draft){dirty=true;note={...r,updated_at:draft.base};say('Đã khôi phục bản nháp trên máy. Bấm Lưu ngay để đồng bộ.')}
   else say(own?'Đã đồng bộ':'Ghi chú của thành viên khác · Chỉ xem');
  }
@@ -118,7 +122,46 @@ $('del').onclick=()=>{if(confirm('Xóa ghi chú này?'))act(async()=>{
 $('logout').onclick=()=>act(async()=>{check(await db.auth.signOut({scope:'local'}));location.reload()});
 window.addEventListener('online',()=>store().catch(e=>say(message(e))));
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
-if(user){$('account').textContent=user.email;$('login').hidden=true;$('app').hidden=false;await load(tab)}
+function renderLink(token){
+ $('enable').hidden=Boolean(token);
+ for(const id of ['link','copy','disable']) $(id).hidden=!token;
+ $('link').value=token?location.origin+location.pathname+'#doc='+token:'';
+}
+async function manage(action){
+ return check(await db.rpc('note_link_manage',{p_note:note.id,p_action:action}));
+}
+$('share').onclick=()=>act(async()=>{
+ renderLink(await manage('status'));
+ $('feedback').textContent='';
+ $('sharing').showModal();
+});
+for(const action of ['enable','disable']){
+ $(action).onclick=async()=>{
+  $('sharing').inert=true;
+  try{
+   renderLink(await manage(action));
+   $('feedback').textContent=action==='enable'?'Đã tạo liên kết.':'Đã tắt liên kết.';
+  }catch(e){$('feedback').textContent=message(e)}
+  finally{$('sharing').inert=false}
+ };
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('link').value);$('feedback').textContent='Đã sao chép. Bạn có thể dán vào Zalo hoặc email.'}
+ catch{$('link').select();$('feedback').textContent='Nhấn Ctrl+C để sao chép liên kết.'}
+};
+$('close').onclick=()=>$('sharing').close();
+const sharedToken=new URLSearchParams(location.hash.slice(1)).get('doc');
+if(sharedToken!==null){
+ $('login').hidden=true;
+ const valid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(sharedToken);
+ const shared=valid?check(await db.rpc('note_link_read',{p_token:sharedToken}))[0]:null;
+ if(shared){
+  $('readTitle').textContent=shared.title||'Ghi chú chưa đặt tên';
+  $('readBody').textContent=shared.body;
+  $('reader').hidden=false;say('Chỉ xem · Tải lại trang để đọc bản mới nhất.');
+ }else say('Liên kết đã tắt hoặc ghi chú không còn tồn tại.');
+}
+else if(user){$('account').textContent=user.email;$('login').hidden=true;$('app').hidden=false;await load(tab)}
 else say('Nhập email để mở sổ của bạn.');
 }catch(e){say('Chưa kết nối được. '+(e.message||e))}
 </script></html>
