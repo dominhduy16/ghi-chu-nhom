@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sổ ghi chú nhóm</title>
-<meta name="app-version" content="1.1.1">
+<meta name="app-version" content="1.1.2">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#285a40">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#26382e;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:5vh auto;padding:24px}header,.bar,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #c8cfc3;margin-bottom:24px}h1{font:38px Georgia,serif;margin:0 0 12px}button,input,textarea{font:inherit;border:1px solid #aeb9ab;border-radius:8px;padding:8px 12px}button{background:white;color:inherit;cursor:pointer}button.active,.primary{background:#285a40;color:white}button:disabled{opacity:.55}input,textarea{max-width:100%;background:#fffefa;color:inherit}nav{margin-bottom:16px}.grid{display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:20px;margin-top:18px}.sheet,aside,form{background:#fffefa;border:1px solid #d7dccf;padding:16px;border-radius:12px}aside input,.sheet input,.sheet textarea{width:100%}.sheet textarea{min-height:35vh;margin:10px 0;resize:vertical}.item{display:block;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere}.hint,small{color:#56675b}#status{min-height:1.5em}form{max-width:500px}form input{margin:8px 0;width:100%}[hidden]{display:none!important}@media(max-width:640px){main{padding:14px}.grid{grid-template-columns:1fr}aside{max-height:240px;overflow:auto}}
@@ -14,7 +14,7 @@ dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);col
 </style>
 <main><header><h1>Sổ ghi chú</h1><span id="account"></span></header>
 <form id="login" hidden><label>Email của bạn<input id="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label><button class="primary" id="sendOtp">Gửi mã xác thực</button><p class="hint">Chỉ xác thực email khi chưa có phiên đăng nhập trên thiết bị này.</p></form>
-<form id="otpForm" hidden><h2>Nhập mã xác thực</h2><p>Mã được gửi tới <strong id="otpEmail"></strong>. Mở email, sao chép mã rồi quay lại chính ứng dụng này.</p><label>Mã OTP 6 chữ số<input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="primary" id="verifyOtp">Xác nhận đăng nhập</button><p class="hint">Phiên đăng nhập được ghi nhớ trên thiết bị này. Dùng PIN để khóa nhanh nếu cần.</p><div class="bar"><button type="button" id="resendOtp">Gửi lại mã</button><button type="button" id="changeEmail">Đổi email</button></div><p id="otpHint" class="hint" role="status"></p></form>
+<form id="otpForm" hidden><h2>Nhập mã xác thực</h2><p>Mã được gửi tới <strong id="otpEmail"></strong>. Mở email, sao chép mã rồi quay lại chính ứng dụng này.</p><label>Mã OTP (6–10 chữ số)<input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required></label><button class="primary" id="verifyOtp">Xác nhận đăng nhập</button><p class="hint">Phiên đăng nhập được ghi nhớ trên thiết bị này. Dùng PIN để khóa nhanh nếu cần.</p><div class="bar"><button type="button" id="resendOtp">Gửi lại mã</button><button type="button" id="changeEmail">Đổi email</button></div><p id="otpHint" class="hint" role="status"></p></form>
 <button type="button" id="retryConnect" hidden>Tải lại để kết nối</button>
 <form id="gate" hidden>
 <h2 id="gateTitle">Sổ đang khóa</h2>
@@ -472,7 +472,7 @@ async function load(next){
  rows=(await allRows(()=>tab==='team'?filterGroup(db.from('notes').select('*')):db.from('notes').select('*').eq('scope',tab))).filter(r=>!r.deleted_at);await loadPrefs();
  $('add').disabled=tab==='team'&&archive;list();say(rows.length?'Chọn ghi chú để mở.':'Sổ này chưa có ghi chú.');
 }
-// Smart Login 1.1.1: verify email OTP inside the same PWA storage context.
+// Smart Login 1.1.2: verify email OTP inside the same PWA storage context.
 let otpAddress='', otpBusy=false, resendAfter=0, resendTimer;
 const OTP_PENDING='ghichu-otp-pending-v1';
 function showOtp(email,until){
@@ -505,7 +505,7 @@ $('resendOtp').onclick=()=>{if(!otpBusy&&Date.now()>=resendAfter&&otpAddress)req
 $('changeEmail').onclick=()=>{if(otpBusy)return;clearInterval(resendTimer);try{localStorage.removeItem(OTP_PENDING)}catch{}otpAddress='';$('otpCode').value='';$('otpForm').hidden=true;$('login').hidden=false;say('Nhập email để nhận mã mới.');$('email').focus()};
 $('otpForm').onsubmit=async e=>{
  e.preventDefault();if(otpBusy||!otpAddress)return;
- const token=$('otpCode').value.trim();if(!/^\d{6}$/.test(token)){ $('otpHint').textContent='Nhập đủ 6 chữ số.';return }
+ const token=$('otpCode').value.trim();if(!/^\d{6,10}$/.test(token)){ $('otpHint').textContent='Nhập đầy đủ mã OTP từ email (6–10 chữ số).';return }
  setOtpBusy(true);$('otpHint').textContent='Đang xác thực…';
  try{
   const data=check(await db.auth.verifyOtp({email:otpAddress,token,type:'email'}));
