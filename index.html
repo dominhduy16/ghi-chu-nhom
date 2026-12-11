@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sổ ghi chú nhóm</title>
-<meta name="app-version" content="1.1.3">
+<meta name="app-version" content="1.2.0"><meta name="google-drive-client-id" content="890408768789-mtqugodl17b1a5rnnui8ldo4d825uo4c.apps.googleusercontent.com">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#285a40">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#26382e;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:5vh auto;padding:24px}header,.bar,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #c8cfc3;margin-bottom:24px}h1{font:38px Georgia,serif;margin:0 0 12px}button,input,textarea{font:inherit;border:1px solid #aeb9ab;border-radius:8px;padding:8px 12px}button{background:white;color:inherit;cursor:pointer}button.active,.primary{background:#285a40;color:white}button:disabled{opacity:.55}input,textarea{max-width:100%;background:#fffefa;color:inherit}nav{margin-bottom:16px}.grid{display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:20px;margin-top:18px}.sheet,aside,form{background:#fffefa;border:1px solid #d7dccf;padding:16px;border-radius:12px}aside input,.sheet input,.sheet textarea{width:100%}.sheet textarea{min-height:35vh;margin:10px 0;resize:vertical}.item{display:block;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere}.hint,small{color:#56675b}#status{min-height:1.5em}form{max-width:500px}form input{margin:8px 0;width:100%}[hidden]{display:none!important}@media(max-width:640px){main{padding:14px}.grid{grid-template-columns:1fr}aside{max-height:240px;overflow:auto}}
@@ -32,7 +32,7 @@ dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);col
 <input id="inviteUrl" readonly hidden aria-label="Liên kết tham gia"></div></section>
 <section id="discussion" class="sheet" hidden><h2>Thảo luận nhóm</h2>
 <button id="moreChat" hidden>Tin cũ hơn</button><div id="messages"></div>
-<form id="postChat"><label for="chatText">Tin nhắn</label><textarea id="chatText" maxlength="8000" rows="2" required placeholder="Viết cho nhóm…"></textarea>
+<p class="hint" style="font-size:13px;margin:8px 0">💡 Tiết kiệm dung lượng nhóm: tải tài liệu, ảnh hoặc video lớn lên Google Drive hoặc Google Photos rồi dán liên kết vào tin nhắn/ghi chú. Với dữ liệu nội bộ, ưu tiên Drive và chỉ cấp quyền cho đúng thành viên; Google Photos chỉ dùng cho ảnh phù hợp để chia sẻ. Không bật công khai nếu nội dung riêng tư.</p><form id="postChat"><label for="chatText">Tin nhắn</label><textarea id="chatText" maxlength="8000" rows="2" required placeholder="Viết cho nhóm…"></textarea>
 <label id="attachLabel" hidden><input type="checkbox" id="attachNote"> Gắn với ghi chú đang mở</label>
 <button class="primary">Gửi</button></form><small id="chatStatus" role="status"></small></section>
 <div id="workspace" class="grid"><aside><button class="primary" id="add">+ Ghi chú mới</button><button id="templates">+ Mẫu ghi chú</button><input id="search" placeholder="Tìm ghi chú" aria-label="Tìm ghi chú"><div id="list"></div></aside>
@@ -43,10 +43,10 @@ dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);col
 <label>Màu chữ <input id="textColor" type="color" value="#285a40" aria-label="Màu chữ"></label><label>Tô nền <input id="highlightColor" type="color" value="#fff19c" aria-label="Màu nền chữ"></label><button type="button" data-cmd="removeFormat">Xóa định dạng</button>
 <button type="button" data-cmd="insertUnorderedList">• Danh sách</button><button type="button" data-cmd="insertOrderedList">1. Danh sách</button><button type="button" data-cmd="justifyLeft">Trái</button><button type="button" data-cmd="justifyCenter">Giữa</button><button type="button" data-cmd="justifyRight">Phải</button>
 <button type="button" id="addCheck">☐ Checklist</button><button type="button" id="insertTable">+ Bảng</button><button type="button" id="addRow">+ Hàng</button><button type="button" id="addCol">+ Cột</button><button type="button" id="deleteRow">− Hàng</button><button type="button" id="deleteCol">− Cột</button><button type="button" id="deleteTable">Xóa bảng</button>
-<button type="button" id="insertImage">+ Ảnh</button><button type="button" id="removeImage">Xóa ảnh chọn</button><input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
+<button type="button" id="addDriveLink">+ Link Drive/Photos</button><button type="button" id="driveQuick">Kho ảnh</button><button type="button" id="insertImage">+ Ảnh</button><button type="button" id="removeImage">Xóa ảnh chọn</button><input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
 </div><div id="richBody" class="rich-content" contenteditable="false" role="textbox" aria-multiline="true" aria-label="Nội dung ghi chú" data-placeholder="Gõ ghi chú… hoặc Ctrl + V để dán ảnh"></div><small id="imageHint" class="image-hint" role="status">Ảnh WebP dưới 100 KB · lưu riêng tư · không lưu ảnh gốc.</small><div class="product-tools"><button id="pinNote">Ghim</button><button id="setReminder">Đặt nhắc việc</button><button id="versions">Lịch sử phiên bản</button><button id="duplicate">Nhân bản</button><button id="focusMode">Toàn màn hình</button></div><div class="bar"><button id="save">Lưu ngay</button><button id="share">Chia sẻ</button><button id="del">Xóa</button></div></div></div></div>
 <div id="reminderBar" class="reminder-bar" hidden></div><dialog id="utility"><div class="bar" style="justify-content:space-between"><h2 id="utilityTitle"></h2><button id="utilityClose">Đóng</button></div><div id="utilityContent"></div></dialog><dialog id="sharing"><h2>Chia sẻ ghi chú</h2>
-<p>Ai có liên kết đều đọc được nội dung chữ, bảng và các cập nhật của ghi chú. Ảnh riêng tư không hiển thị qua link công khai; chỉ thành viên có quyền mở ghi chú trong ứng dụng mới xem được.</p>
+<p>Ai có liên kết đều đọc được nội dung chữ, bảng và các cập nhật của ghi chú. Ảnh riêng tư không hiển thị qua link công khai; ảnh Drive cá nhân chỉ chủ ghi chú có kết nối đúng Drive mới xem được. Link Drive/Photos bạn chèn vẫn hiển thị theo quyền chia sẻ của Google.</p>
 <input id="link" readonly aria-label="Liên kết xem ghi chú" hidden>
 <p class="bar"><button id="enable">Tạo liên kết xem</button><button id="copy" hidden>Sao chép link</button><button id="disable" hidden>Tắt liên kết</button><button id="close">Đóng</button></p><small id="feedback" role="status"></small></dialog>
 <dialog id="imageViewer"><button type="button" id="closeImage">Đóng ảnh</button><img id="largeImage" alt="Ảnh ghi chú"></dialog><div id="history" hidden></div></section><article class="sheet" id="reader" hidden><h2 id="readTitle"></h2><div id="readBody"></div></article><p id="status" role="status">Đang kết nối…</p><!-- DONATE & FEEDBACK START -->
@@ -63,14 +63,10 @@ dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);col
       <span id="donateCopyStatus" role="status" style="display:block;font-size:12px;"></span>
     </div>
   </details>
-  <p style="margin:8px 0;"><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=minhduymarketing1@gmail.com&amp;su=Feedback%20-%20Sổ%20ghi%20chú%20PRO&amp;body=Chào%20Duy%2C%0A%0ATôi%20muốn%20góp%20ý%20về%20ứng%20dụng%3A%0A%0A"
-target="_blank"
-rel="noopener noreferrer"
-style="color:#285640;font-size:13px;text-decoration:underline;">
-  ✉ Góp ý · Feedback
-</a></p>
+  <p style="margin:8px 0;"><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=minhduymarketing1@gmail.com&amp;su=Feedback%20-%20S%E1%BB%95%20ghi%20ch%C3%BA%20PRO&amp;body=Ch%C3%A0o%20Duy%2C%0A%0AT%C3%B4i%20mu%E1%BB%91n%20g%C3%B3p%20%C3%BD%20v%E1%BB%81%20%E1%BB%A9ng%20d%E1%BB%A5ng%3A%0A%0A" target="_blank" rel="noopener noreferrer" style="color:#285a40;">Góp ý · Feedback</a></p>
+  <p><a href="./privacy.html" target="_blank" rel="noopener noreferrer">Quyền riêng tư · Privacy</a> · <a href="./terms.html" target="_blank" rel="noopener noreferrer">Điều khoản · Terms</a></p>
   <p style="margin:8px 0 0;">Cảm ơn bạn đã đồng hành! ❤️ · Thank you for your support!</p>
-  <small style="display:block;margin-top:6px;">Made with love by Do Minh Duy · V1.1.3</small>
+  <small style="display:block;margin-top:6px;">Made with love by Do Minh Duy · V1.2.0</small>
 </footer>
 <script>
 (function(){
@@ -100,11 +96,78 @@ const draftKey = id => 'ghichu:'+user.id+':'+id;
 // Rich Editor & Smart Storage 1.0 — legacy plain text remains readable.
 const RICH='GHICHU-RICH-V1\n', BUCKET='ghichu-note-images-v1', MAX_IMAGE=99999;
 const rich=$('richBody');
-const allowedTags=new Set('DIV P BR SPAN B STRONG I EM U S STRIKE H2 H3 BLOCKQUOTE UL OL LI TABLE THEAD TBODY TFOOT TR TH TD FONT IMG'.split(' '));
+const allowedTags=new Set('DIV P BR SPAN B STRONG I EM U S STRIKE H2 H3 BLOCKQUOTE UL OL LI TABLE THEAD TBODY TFOOT TR TH TD FONT IMG A'.split(' '));
 const discardTags=new Set('SCRIPT STYLE IFRAME OBJECT EMBED SVG MATH TEMPLATE LINK META NOSCRIPT'.split(' '));
 const objectPath=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/;
 let richOwn=false, richId=null, savedRange=null, selectedImage=null, richEpoch=0, observer=null;
 const blobUrls=new Set();
+// Drive BYOS: token only in memory; never written to Supabase, localStorage or a URL.
+const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
+const driveRef=/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/drive\/([0-9a-f]{64})\/([A-Za-z0-9_-]{10,200})$/;
+const DRIVE_API='https://www.googleapis.com/drive/v3';
+const driveClientId=document.querySelector('meta[name="google-drive-client-id"]').content.trim();
+const driveConfigured=/^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(driveClientId);
+const drivePrefKey=()=> 'ghichu-drive-choice:'+user.id;
+let driveToken='',driveExpires=0,driveAccount='',driveEmail='',driveFolder='',driveSdk=null,driveGeneration=0,driveFreeBytes=null;
+function preferDrive(){try{return localStorage.getItem(drivePrefKey())==='drive'}catch{return false}}
+function setDrivePreference(on){try{localStorage.setItem(drivePrefKey(),on?'drive':'supabase')}catch{}}
+function driveReady(){return !!driveToken&&Date.now()<driveExpires&&!!driveAccount}
+function clearDrive(){driveGeneration++;driveToken='';driveExpires=0;driveAccount='';driveEmail='';driveFolder='';driveFreeBytes=null;}
+function requireDrive(){if(!driveReady())throw Error('Mở Dung lượng → Kết nối Google Drive đúng tài khoản để tiếp tục. Không tự chuyển sang kho khác.');}
+async function driveFetch(url,options={}){
+ if(!driveToken||Date.now()>=driveExpires)throw Error('Phiên Google Drive hết hạn. Hãy kết nối lại.');
+ const generation=driveGeneration;
+ if(!url.startsWith(DRIVE_API+'/')&&!url.startsWith('https://www.googleapis.com/upload/drive/v3/'))throw Error('Địa chỉ Drive không hợp lệ.');
+ const r=await fetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+driveToken},cache:'no-store',redirect:'error'});
+ if(generation!==driveGeneration)throw Error('Kết nối Drive đã thay đổi.');
+ if(r.status===401){clearDrive();throw Error('Phiên Google Drive hết hạn. Hãy kết nối lại.')}
+ if(r.status===404)throw Error('Không tìm thấy ảnh/thư mục Drive hoặc sai tài khoản.');
+ if(r.status===403||r.status===429)throw Error('Google Drive từ chối truy cập hoặc đã chạm hạn mức. Kiểm tra quyền, dung lượng và thử lại sau.');
+ if(!r.ok)throw Error('Google Drive báo lỗi '+r.status+'.');return r;
+}
+async function driveJson(url,options){return (await driveFetch(url,options)).json()}
+async function digestDriveId(id){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id));return Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('')}
+async function acceptDriveToken(r){
+ if(r.error||!r.access_token||!String(r.scope||'').split(' ').includes(DRIVE_SCOPE))throw Error('Chưa được cấp quyền drive.file.');
+ clearDrive();const generation=driveGeneration;driveToken=r.access_token;driveExpires=Date.now()+Math.max(0,Math.min(Number(r.expires_in)||0,3600)-30)*1000;
+ try{const info=await driveJson(DRIVE_API+'/about?fields=user(permissionId,emailAddress),storageQuota(limit,usage)');
+ if(!info.user?.permissionId)throw Error('Không xác định được tài khoản Google Drive.');
+ const hash=await digestDriveId(info.user.permissionId);if(generation!==driveGeneration||$('app').hidden)throw Error('Sổ đang khóa hoặc kết nối thay đổi.');
+ driveAccount=hash;driveEmail=info.user.emailAddress||'Google Drive';const q=info.storageQuota||{};driveFreeBytes=q.limit&&Number.isFinite(Number(q.limit))&&Number.isFinite(Number(q.usage))?Math.max(0,Number(q.limit)-Number(q.usage)):null;return info;
+ }catch(e){if(generation===driveGeneration)clearDrive();throw e}
+}
+function loadDriveSdk(){if(window.google?.accounts?.oauth2)return Promise.resolve();if(driveSdk)return driveSdk;
+ driveSdk=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.onload=()=>window.google?.accounts?.oauth2?resolve():reject(Error('Google Identity chưa sẵn sàng.'));script.onerror=()=>reject(Error('Không tải được Google Identity.'));document.head.append(script)}).catch(e=>{driveSdk=null;throw e});return driveSdk;
+}
+async function ensureDriveFolder(){requireDrive();if(driveFolder)return driveFolder;
+ const q="trashed = false and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and appProperties has { key='ghichu_owner' and value='"+user.id+"' }";
+ const found=await driveJson(DRIVE_API+'/files?'+new URLSearchParams({q,fields:'files(id),nextPageToken',pageSize:'10',spaces:'drive'}));
+ const f=found.files?.[0]||await driveJson(DRIVE_API+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'So Ghi Chu PRO - Personal Images',mimeType:'application/vnd.google-apps.folder',appProperties:{ghichu_owner:user.id}})});
+ if(!/^[A-Za-z0-9_-]{10,200}$/.test(f.id||''))throw Error('Không tạo được thư mục Drive.');driveFolder=f.id;return f.id;
+}
+async function validateImageBlob(blob){if(!blob||blob.size<12||blob.size>MAX_IMAGE||blob.type!=='image/webp')throw Error('Ảnh phải là WebP dưới 100 KB.');const h=new Uint8Array(await blob.slice(0,12).arrayBuffer());if(String.fromCharCode(...h.slice(0,4))!=='RIFF'||String.fromCharCode(...h.slice(8,12))!=='WEBP')throw Error('Ảnh WebP không hợp lệ.');return blob;}
+async function uploadDriveImage(id,blob){await validateImageBlob(blob);requireDrive();if(driveFreeBytes!==null&&blob.size>driveFreeBytes)throw Error('Google Drive gần hết dung lượng. Hãy giải phóng dung lượng rồi kết nối lại hoặc chọn Supabase.');const account=driveAccount, generation=driveGeneration;const parent=await ensureDriveFolder();if(generation!==driveGeneration)throw Error('Kết nối Drive thay đổi.');
+ const boundary='ghichu_'+crypto.randomUUID().replace(/-/g,'');const meta={name:crypto.randomUUID()+'.webp',mimeType:'image/webp',parents:[parent],appProperties:{ghichu_owner:user.id,ghichu_note:id}};
+ const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify(meta),'\r\n--'+boundary+'\r\nContent-Type: image/webp\r\n\r\n',blob,'\r\n--'+boundary+'--\r\n']);
+ const f=await driveJson('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,size,mimeType',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+ if(!/^[A-Za-z0-9_-]{10,200}$/.test(f.id||'')||Number(f.size)!==blob.size||f.mimeType!=='image/webp')throw Error('Drive chưa xác nhận ảnh. Kiểm tra thư mục cá nhân trước khi thử lại.');if(driveFreeBytes!==null)driveFreeBytes=Math.max(0,driveFreeBytes-blob.size);return id+'/drive/'+account+'/'+f.id;
+}
+async function readStoredImage(path,r){const d=driveRef.exec(path);if(!d)return check(await db.storage.from(BUCKET).download(path));
+ if(!r||r.scope!=='personal'||r.author_id!==user.id||r.id!==d[1])throw Error('Ảnh Drive chỉ dành cho ghi chú cá nhân của chủ sở hữu.');
+ requireDrive();if(d[2]!==driveAccount)throw Error('Hãy kết nối đúng tài khoản Google Drive đã lưu ảnh.');
+ const uri=DRIVE_API+'/files/'+encodeURIComponent(d[3]);const info=await driveJson(uri+'?fields=size,mimeType,trashed,appProperties');
+ if(info.trashed||info.mimeType!=='image/webp'||Number(info.size)>MAX_IMAGE||Number(info.size)<12||info.appProperties?.ghichu_owner!==user.id||info.appProperties?.ghichu_note!==r.id)throw Error('Ảnh Drive không hợp lệ hoặc không thuộc ghi chú.');
+ const response=await driveFetch(uri+'?alt=media');const reader=response.body?.getReader();if(!reader)throw Error('Không đọc được ảnh Drive.');let total=0;const chunks=[];try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>MAX_IMAGE)throw Error('Ảnh Drive vượt 100 KB.');chunks.push(value)}}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+ return validateImageBlob(new Blob(chunks,{type:response.headers.get('Content-Type')?.split(';')[0]||''}));
+}
+async function uploadStoredImage(r,blob){await validateImageBlob(blob);if(r.scope==='personal'&&preferDrive())return uploadDriveImage(r.id,blob);
+ await checkStorageSpace(blob.size);const path=r.id+'/'+crypto.randomUUID()+'.webp';
+ check(await db.rpc('ghichu_reserve_image_v12',{p_path:path}));
+ check(await db.storage.from(BUCKET).upload(path,blob,{contentType:'image/webp',upsert:false,cacheControl:'60'}));return path;
+}
+function refreshDriveImages(){for(const img of rich.querySelectorAll('img[data-image]'))if(driveRef.test(img.dataset.image)&&!img.getAttribute('src'))loadImage(img)}
+function removeDrivePreviews(){richEpoch++;if($('imageViewer').open)$('imageViewer').close();for(const img of rich.querySelectorAll('img[data-image]'))if(driveRef.test(img.dataset.image)){const src=img.getAttribute('src');if(src){URL.revokeObjectURL(src);blobUrls.delete(src)}img.removeAttribute('src');delete img.dataset.loading;img.alt='Ảnh Drive · kết nối lại để xem';}}
+
 function safeColor(value){return /^(#[\da-f]{3,8}|rgba?\([\d.,%\s]+\)|transparent)$/i.test(value||'')?value:''}
 function cleanTree(source, noteId, publicView=false){
  const out=document.createDocumentFragment();
@@ -120,12 +183,13 @@ function cleanTree(source, noteId, publicView=false){
   }
   if(tag==='IMG'){
    const path=n.getAttribute('data-image')||'';
-   if(!objectPath.test(path)||(!publicView&&!path.startsWith(noteId+'/')))return;
+   if(!(objectPath.test(path)||driveRef.test(path))||(!publicView&&!path.startsWith(noteId+'/')))return;
    if(publicView){const ph=document.createElement('span');ph.className='image-placeholder';ph.textContent='[Ảnh riêng tư – mở ứng dụng để xem]';parent.append(ph);return}
    const img=document.createElement('img');img.dataset.image=path;img.alt='Ảnh ghi chú';img.loading='lazy';img.draggable=false;img.contentEditable='false';parent.append(img);return;
   }
   if(!allowedTags.has(tag)){for(const child of n.childNodes)walk(child,parent);return}
   const e=document.createElement(tag==='FONT'?'span':tag.toLowerCase());
+  if(tag==='A'){const href=safeGoogleLink(n.getAttribute('href'));if(href){e.href=href;e.target='_blank';e.rel='noopener noreferrer';e.referrerPolicy='no-referrer'}}
   const c=safeColor(n.style.color|| (tag==='FONT'?n.getAttribute('color'):''));
   const bg=safeColor(n.style.backgroundColor);if(c)e.style.color=c;if(bg)e.style.backgroundColor=bg;
   const align=n.style.textAlign||n.getAttribute('align');if(['left','right','center','justify'].includes(align))e.style.textAlign=align;
@@ -153,7 +217,7 @@ function resetRich(){
 }
 function showRich(value,own,id){
  richOwn=own;richId=id;rich.contentEditable=String(own);$('richTools').hidden=!own;
- rich.append(parseRich(value,id));decorateChecks();$('imageHint').textContent='Ảnh WebP dưới 100 KB · lưu riêng tư · không lưu ảnh gốc.';
+ rich.append(parseRich(value,id));decorateChecks();$('imageHint').textContent='Ảnh WebP dưới 100 KB · '+(note?.scope==='personal'&&preferDrive()?'Google Drive cá nhân (cần kết nối)':'Supabase riêng tư')+' · không lưu ảnh gốc.';
  observeImages();
 }
 function renderPublic(value){$('readBody').replaceChildren(parseRich(value,null,true))}
@@ -211,10 +275,10 @@ function observeImages(){
 async function loadImage(img){
  if(img.dataset.loading||img.getAttribute('src'))return;
  const epoch=richEpoch;img.dataset.loading='1';
- try{const blob=check(await db.storage.from(BUCKET).download(img.dataset.image));if(epoch!==richEpoch||!rich.contains(img))return;
+ try{const blob=await readStoredImage(img.dataset.image,note);if(epoch!==richEpoch||!rich.contains(img))return;
   if(blob.type!=='image/webp'||blob.size>MAX_IMAGE)throw Error('Ảnh không hợp lệ.');
   const url=URL.createObjectURL(blob);blobUrls.add(url);img.src=url;img.alt='Ảnh ghi chú · click để phóng to';
- }catch(e){if(epoch===richEpoch&&rich.contains(img)){img.alt='Không tải được ảnh · click thử lại';img.title=message(e)}}finally{delete img.dataset.loading}
+ }catch(e){if(epoch===richEpoch&&rich.contains(img)){img.alt=driveRef.test(img.dataset.image)&&!driveReady()?'Ảnh Drive · bấm để kết nối lại':'Không tải được ảnh · click thử lại';img.title=message(e)}}finally{delete img.dataset.loading}
 }
 function uploadImages(files){
  if(!richOwn||!files.length||busy)return;
@@ -226,9 +290,8 @@ function uploadImages(files){
    try{
     $('imageHint').textContent='Đang nén và upload ảnh '+(count+failed.length+1)+'…';
     const blob=await compressImage(file);
-    await checkStorageSpace(blob.size);
-    const path=id+'/'+crypto.randomUUID()+'.webp';
-    check(await db.storage.from(BUCKET).upload(path,blob,{contentType:'image/webp',upsert:false,cacheControl:'60'}));
+    const path=await uploadStoredImage(note,blob);
+    if(note?.id!==id||$('app').hidden)throw Error('Ghi chú đã đổi hoặc sổ đang khóa. Ảnh có thể đã được lưu trong kho.');
     const img=document.createElement('img');img.dataset.image=path;img.alt='Ảnh ghi chú';img.draggable=false;img.contentEditable='false';img.loading='lazy';
     const url=URL.createObjectURL(blob);blobUrls.add(url);img.src=url;
     insertNodes([img,document.createElement('br')],position);position=savedRange?.cloneRange();count++;
@@ -248,6 +311,7 @@ function initRich(){
  $('highlightColor').onchange=e=>command('hiliteColor',e.target.value);
  $('insertTable').onclick=()=>{if(!richOwn)return;if(activeCell()){say('Đặt con trỏ ngoài bảng trước khi tạo bảng mới.');return}const a=prompt('Số hàng (1–50)','3');if(a===null)return;const b=prompt('Số cột (1–15)','3');if(b===null)return;const rows=Number(a),cols=Number(b);if(!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||rows>50||cols<1||cols>15){say('Số hàng/cột không hợp lệ.');return}const table=newTable(rows,cols),after=document.createElement('div');after.append(document.createElement('br'));insertNodes([table,after]);selectCell(table.rows[0].cells[0])};
  for(const action of ['addRow','addCol','deleteRow','deleteCol','deleteTable'])$(action).onclick=()=>changeTable(action);
+ $('addDriveLink').onclick=()=>{rememberRange();const raw=prompt('Dán liên kết HTTPS Google Drive, Docs hoặc Photos (kiểm tra quyền chia sẻ):');if(!raw)return;const href=safeGoogleLink(raw.trim());if(!href){say('Chỉ hỗ trợ liên kết Google Drive, Docs hoặc Photos hợp lệ.');return}const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=href;insertNodes([a,document.createElement('br')],savedRange)};
  $('insertImage').onclick=()=>{rememberRange();$('imageFile').click()};
  $('imageFile').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';uploadImages(files)};
  rich.addEventListener('paste',e=>{
@@ -261,7 +325,7 @@ function initRich(){
  rich.addEventListener('click',e=>{
   const checkButton=e.target.closest('button[data-toggle-check]');if(checkButton){e.preventDefault();if(richOwn){const row=checkButton.closest('[data-check]');row.dataset.done=row.dataset.done==='1'?'0':'1';decorateChecks();updateRich()}return}const img=e.target.closest('img[data-image]');if(selectedImage)selectedImage.classList.remove('selected');selectedImage=img;
   if(!img)return;if(richOwn)img.classList.add('selected');
-  if(!img.getAttribute('src')){loadImage(img);return}
+  if(!img.getAttribute('src')){if(driveRef.test(img.dataset.image)&&!driveReady()){$('storageManager').click();return}loadImage(img);return}
   $('largeImage').src=img.src;$('imageViewer').showModal();
  });
  $('removeImage').onclick=()=>{if(!richOwn||!selectedImage||!rich.contains(selectedImage)){say('Click ảnh cần xóa, đóng cửa sổ xem ảnh rồi bấm Xóa ảnh chọn.');return}if(confirm('Gỡ ảnh khỏi ghi chú?')){selectedImage.remove();selectedImage=null;updateRich()}};
@@ -409,6 +473,8 @@ function switchChat(group){
  $('chatText').value=drafts.get(chatDraftKey)||'';$('chatStatus').textContent='';$('moreChat').hidden=true;
  if(group!==null)refreshChat();
 }
+function safeGoogleLink(raw){try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password&&['drive.google.com','docs.google.com','photos.google.com','photos.app.goo.gl'].includes(u.hostname)&&!u.port?u.href:null}catch{return null}}
+function appendGoogleLinks(parent,value){const text=String(value??'');let end=0;for(const m of text.matchAll(/https:\/\/[^\s<>"']+/g)){const url=safeGoogleLink(m[0]);if(!url)continue;parent.append(document.createTextNode(text.slice(end,m.index)));const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=m[0];parent.append(a);end=m.index+m[0].length}parent.append(document.createTextNode(text.slice(end)))}
 function renderChat(messages){
  const box=$('messages'),oldHeight=box.scrollHeight,oldTop=box.scrollTop;
  const nearEnd=oldHeight-oldTop-box.clientHeight<24;
@@ -418,7 +484,7 @@ function renderChat(messages){
  for(const m of messages.reverse()){
   const article=document.createElement('article'),by=document.createElement('small'),body=document.createElement('p');
   by.textContent=m.author_email+' · '+new Date(m.sent_at).toLocaleString('vi-VN');
-  body.textContent=m.body;article.append(by,body);
+  appendGoogleLinks(body,m.body);article.append(by,body);
   if(m.note_id){
    const link=document.createElement('button');
    link.textContent='↳ '+(rows.find(r=>r.id===m.note_id)?.title||'Mở ghi chú');
@@ -559,7 +625,7 @@ $('add').onclick=()=>act(async()=>{
 $('del').onclick=()=>{if(confirm('Chuyển ghi chú vào thùng rác? Có thể khôi phục trong 30 ngày; link chia sẻ sẽ tắt.'))act(async()=>{
  check(await db.rpc('ghichu_trash',{p_id:note.id,p_restore:false,p_base:note.updated_at}));localStorage.removeItem(draftKey(note.id));await load(tab);
 })};
-$('logout').onclick=()=>act(async()=>{check(await db.auth.signOut({scope:'local'}));location.reload()});
+$('logout').onclick=()=>act(async()=>{clearDrive();removeDrivePreviews();check(await db.auth.signOut({scope:'local'}));location.reload()});
 window.addEventListener('online',()=>store().catch(e=>say(message(e))));
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 function renderLink(token){
@@ -606,6 +672,7 @@ async function startNotebook(){
   return encoded(new Uint8Array(bits));
  }
  function showGate(nextMode){
+  clearDrive();removeDrivePreviews();
   setFocusMode(false);mode=nextMode;
   clearTimeout(idleTimer);
   if($('sharing').open)$('sharing').close();if($('utility').open)$('utility').close();$('utilityContent').replaceChildren();$('reminderBar').hidden=true;
@@ -694,8 +761,28 @@ async function checkStorageSpace(bytes){const v=await getStorageStats();const us
 function setFocusMode(on){$('app').classList.toggle('focus-mode',Boolean(on));$('focusMode').textContent=on?'Thoát toàn màn hình':'Toàn màn hình'}
 $('focusMode').onclick=()=>setFocusMode(!$('app').classList.contains('focus-mode'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('utility').open&&!$('imageViewer').open&&!$('sharing').open)setFocusMode(false)});
-$('storageManager').onclick=()=>act(async()=>{const box=utility('Dung lượng lưu trữ');const v=await getStorageStats();if($('app').hidden||!$('utility').open)return;const mb=n=>(Number(n)/1000000).toLocaleString('vi-VN',{maximumFractionDigits:2});const used=Number(v.project_bytes);el('p','Tổng file của project: '+mb(used)+' / 1.000 MB (mốc gói Free tham khảo).',box);const meter=el('progress',undefined,box);meter.id='storageMeter';meter.max=1000000000;meter.value=Math.min(used,1000000000);el('p','Ảnh ghi chú: '+Number(v.image_count).toLocaleString('vi-VN')+' ảnh · '+mb(v.image_bytes)+' MB.',box);el('p','Trung bình: '+(Number(v.image_count)?(Number(v.image_bytes)/Number(v.image_count)/1000).toFixed(1):'0')+' KB/ảnh. Còn theo mốc 1 GB: '+mb(Math.max(0,1000000000-used))+' MB.',box);el('p',used>=STORAGE_STOP?'Đã tạm chặn upload ảnh mới.':used>=STORAGE_WARN?'Cảnh báo: cần chuẩn bị mở rộng hoặc dọn dữ liệu.':'Dung lượng đang trong ngưỡng sử dụng.',box);el('small','Ngưỡng ứng dụng: cảnh báo 700 MB, dừng ảnh mới 900 MB. Không phải quota cứng của Supabase; chưa tính database, băng thông hoặc các project khác. Thống kê tổng, không hiển thị file riêng tư.',box)});
+$('storageManager').onclick=()=>act(async()=>{const box=utility('Dung lượng lưu trữ');addDriveControls(box);const v=await getStorageStats();if($('app').hidden||!$('utility').open)return;const mb=n=>(Number(n)/1000000).toLocaleString('vi-VN',{maximumFractionDigits:2});const used=Number(v.project_bytes);el('p','Tổng file của project: '+mb(used)+' / 1.000 MB (mốc gói Free tham khảo).',box);const meter=el('progress',undefined,box);meter.id='storageMeter';meter.max=1000000000;meter.value=Math.min(used,1000000000);el('p','Ảnh ghi chú: '+Number(v.image_count).toLocaleString('vi-VN')+' ảnh · '+mb(v.image_bytes)+' MB.',box);el('p','Trung bình: '+(Number(v.image_count)?(Number(v.image_bytes)/Number(v.image_count)/1000).toFixed(1):'0')+' KB/ảnh. Còn theo mốc 1 GB: '+mb(Math.max(0,1000000000-used))+' MB.',box);el('p',used>=STORAGE_STOP?'Đã tạm chặn upload ảnh mới.':used>=STORAGE_WARN?'Cảnh báo: cần chuẩn bị mở rộng hoặc dọn dữ liệu.':'Dung lượng đang trong ngưỡng sử dụng.',box);el('small','Ngưỡng ứng dụng: cảnh báo 700 MB, dừng ảnh mới 900 MB. Không phải quota cứng của Supabase; chưa tính database, băng thông hoặc các project khác. Thống kê tổng, không hiển thị file riêng tư.',box)});
 
+$('driveQuick').onclick=()=>$('storageManager').click();
+function addDriveControls(box){
+ const panel=el('section',undefined,box);panel.style.cssText='border:1px solid #d7dccf;border-radius:10px;padding:12px;margin-bottom:12px';
+ el('h3','Kho lưu trữ cá nhân · Google Drive',panel);
+ el('p','Ảnh cá nhân đã nén WebP dưới 100 KB được lưu vào Drive của bạn; Supabase chỉ lưu mã tham chiếu. Ảnh nhóm tiếp tục dùng Supabase. Không upload ảnh gốc.',panel);
+ el('p','Supabase: tối đa 100 suất ảnh/tài khoản (mỗi suất dự phòng 100 KB, tương đương 10 MB). Ảnh cũ vẫn đọc bình thường.',panel);
+ const state=el('p',undefined,panel);state.setAttribute('role','status');const update=()=>{state.textContent=(driveReady()?'Đã kết nối: '+driveEmail:'Drive chưa kết nối')+' · Kho ảnh cá nhân mới: '+(preferDrive()?'Google Drive':'Supabase')};update();
+ const connect=el('button','Kết nối / kết nối lại Google Drive',panel);connect.type='button';connect.disabled=true;
+ const hint=el('small',driveConfigured?'Đang chuẩn bị Google Identity…':'Quản trị viên chưa cấu hình OAuth Client ID. Supabase vẫn hoạt động.',panel);
+ if(driveConfigured)loadDriveSdk().then(()=>{connect.disabled=false;hint.textContent='Chọn đúng tài khoản Google đã lưu ảnh. Token chỉ giữ trong bộ nhớ; có thể cần kết nối lại sau khi đóng hoặc khóa sổ.'}).catch(e=>{hint.textContent=message(e)});
+ connect.onclick=()=>{if($('app').hidden||connect.disabled)return;const generation=driveGeneration;connect.disabled=true;hint.textContent='Đang chờ Google cấp quyền…';try{
+ const client=google.accounts.oauth2.initTokenClient({client_id:driveClientId,scope:DRIVE_SCOPE,include_granted_scopes:false,callback:async r=>{try{if(generation!==driveGeneration||$('app').hidden)throw Error('Kết nối đã bị hủy.');removeDrivePreviews();const info=await acceptDriveToken(r);setDrivePreference(true);update();refreshDriveImages();const q=info.storageQuota||{};hint.textContent=q.limit?'Drive còn khoảng '+(Math.max(0,Number(q.limit)-Number(q.usage||0))/1000000).toLocaleString('vi-VN',{maximumFractionDigits:1})+' MB (dùng chung tài khoản Google).':'Đã kết nối. Google không trả giới hạn dung lượng.';}catch(e){hint.textContent=message(e);update()}finally{connect.disabled=false}},error_callback:()=>{hint.textContent='Cửa sổ Google bị đóng hoặc bị chặn. Thử lại trong trình duyệt Safari/Chrome nếu PWA không mở được.';connect.disabled=false}});client.requestAccessToken({prompt:'select_account'});
+ }catch(e){hint.textContent=message(e);connect.disabled=false}};
+ action(panel,'Dùng Supabase cho ảnh cá nhân mới',()=>{setDrivePreference(false);update();hint.textContent='Ảnh Drive đã lưu vẫn giữ nguyên. Kết nối Drive để xem.'});
+ action(panel,'Ngắt kết nối trên thiết bị này',()=>{clearDrive();removeDrivePreviews();update();hint.textContent='Đã bỏ token trên thiết bị. Không xóa ảnh. Muốn thu hồi quyền Google, mở liên kết bên dưới.'});
+ const revoke=el('a','Quản lý / thu hồi quyền Google',panel);revoke.href='https://myaccount.google.com/connections';revoke.target='_blank';revoke.rel='noopener noreferrer';
+ el('p','Không chia sẻ ảnh Drive cá nhân bằng link công khai. Nếu xóa file trên Drive, ghi chú sẽ không tải được ảnh. Xuất ZIP khi đã kết nối để sao lưu đầy đủ; có thể lưu ZIP vào Drive bằng thao tác tải lên.',panel);
+ const policy=el('a','Quyền riêng tư / Privacy',panel);policy.href='./privacy.html';policy.target='_blank';policy.rel='noopener noreferrer';
+ db.rpc('ghichu_image_quota_v12').then(result=>{if(!result.error&&result.data){const q=Array.isArray(result.data)?result.data[0]:result.data;if(q)el('p','Suất ảnh Supabase đã dùng: '+q.used_slots+' / 100 (gồm suất giữ chỗ chưa hoàn tất).',panel)}}).catch(()=>{});
+}
 function normalize(v){return String(v??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
 async function allRows(factory){const result=[];for(let offset=0;;offset+=200){const q=factory().order('id',{ascending:true});const page=check(await q.range(offset,offset+199));result.push(...page);if(page.length<200)return result}}
 async function loadPrefs(){prefs.clear();if(!user)return;const items=check(await db.from('ghichu_preferences').select('note_id,pinned,reminder_at'));for(const x of items)prefs.set(x.note_id,x);refreshNoteTools()}
@@ -728,8 +815,8 @@ function zipBackup(data){const body=encoder.encode(JSON.stringify(data)),name=en
 async function unzipBackup(file){if(file.size>MAX_BACKUP+1000||file.size<52)throw Error('File ZIP không hợp lệ hoặc quá lớn.');const b=new Uint8Array(await file.arrayBuffer()),v=new DataView(b.buffer);if(v.getUint32(0,true)!==0x04034b50||v.getUint16(6,true)!==0||v.getUint16(8,true)!==0)throw Error('Chỉ hỗ trợ ZIP xuất từ ứng dụng.');const n=v.getUint16(26,true),x=v.getUint16(28,true),size=v.getUint32(18,true),start=30+n+x;if(size>MAX_BACKUP||start+size>b.length||decoder.decode(b.slice(30,30+n))!=='backup.json'||v.getUint32(22,true)!==size)throw Error('ZIP không hợp lệ.');const body=b.subarray(start,start+size);if(crc32(body)!==v.getUint32(14,true))throw Error('ZIP bị lỗi CRC.');const data=JSON.parse(decoder.decode(body));if(data.format!=='ghichu-backup-v1'||!Array.isArray(data.notes)||data.notes.length>1000)throw Error('Bản sao lưu không hợp lệ.');return data}
 function asBase64(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(blob)})}
 function decodeImage(s){if(typeof s!=='string'||s.length>133336||!/^[A-Za-z0-9+/]+={0,2}$/.test(s))throw Error('Ảnh sao lưu không hợp lệ.');const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(b.length>MAX_IMAGE||b.length<12||decoder.decode(b.slice(0,4))!=='RIFF'||decoder.decode(b.slice(8,12))!=='WEBP')throw Error('Ảnh phải là WebP dưới 100 KB.');return new Blob([b],{type:'image/webp'})}
-async function packNote(r){const doc=document.createElement('div');doc.append(parseRich(r.body,r.id));const images={};for(const img of doc.querySelectorAll('img[data-image]')){const path=img.dataset.image;if(!images[path]){const blob=check(await db.storage.from(BUCKET).download(path));if(blob.size>MAX_IMAGE)throw Error('Ảnh vượt giới hạn.');images[path]=await asBase64(blob)}}return {id:r.id,title:r.title,body:r.body,images}}
-async function importNote(r){if(!r||typeof r.id!=='string'||typeof r.title!=='string'||typeof r.body!=='string'||r.body.length>2000000)throw Error('Ghi chú không hợp lệ.');const doc=document.createElement('div');doc.append(parseRich(r.body,r.id));const validated=new Map();for(const img of doc.querySelectorAll('img[data-image]')){const path=img.dataset.image;if(!validated.has(path))validated.set(path,decodeImage(r.images?.[path]))}const created=await createNote(r.title,'','personal');try{const map=new Map();for(const [old,blob] of validated){await checkStorageSpace(blob.size);const path=created.id+'/'+crypto.randomUUID()+'.webp';check(await db.storage.from(BUCKET).upload(path,blob,{contentType:'image/webp',upsert:false}));map.set(old,path)}for(const img of doc.querySelectorAll('img[data-image]'))img.dataset.image=map.get(img.dataset.image);const body=r.body.startsWith(RICH)?RICH+doc.innerHTML:r.body;return check(await db.from('notes').update({body}).eq('id',created.id).eq('updated_at',created.updated_at).select().single())}catch(e){throw Error('Khôi phục chưa hoàn tất; có thể còn ghi chú trống '+created.id+'. '+message(e))}}
+async function packNote(r){const doc=document.createElement('div');doc.append(parseRich(r.body,r.id));const images={};for(const img of doc.querySelectorAll('img[data-image]')){const path=img.dataset.image;if(!images[path]){const blob=await readStoredImage(path,r);if(blob.size>MAX_IMAGE)throw Error('Ảnh vượt giới hạn.');images[path]=await asBase64(blob)}}return {id:r.id,title:r.title,body:r.body,images}}
+async function importNote(r){if(!r||typeof r.id!=='string'||typeof r.title!=='string'||typeof r.body!=='string'||r.body.length>2000000)throw Error('Ghi chú không hợp lệ.');const doc=document.createElement('div');doc.append(parseRich(r.body,r.id));const validated=new Map();for(const img of doc.querySelectorAll('img[data-image]')){const path=img.dataset.image;if(!validated.has(path))validated.set(path,decodeImage(r.images?.[path]))}const created=await createNote(r.title,'','personal');try{const map=new Map();for(const [old,blob] of validated){const path=await uploadStoredImage(created,blob);map.set(old,path)}for(const img of doc.querySelectorAll('img[data-image]'))img.dataset.image=map.get(img.dataset.image);const body=r.body.startsWith(RICH)?RICH+doc.innerHTML:r.body;return check(await db.from('notes').update({body}).eq('id',created.id).eq('updated_at',created.updated_at).select().single())}catch(e){throw Error('Khôi phục chưa hoàn tất; có thể còn ghi chú trống '+created.id+'. '+message(e))}}
 async function exportNotes(items){if(items.length>1000)throw Error('Tối đa 1000 ghi chú mỗi ZIP; xuất từng ghi chú nếu cần.');const packed=[];let size=0;for(const r of items){say('Đang sao lưu '+(packed.length+1)+'/'+items.length);const item=await packNote(r);size+=encoder.encode(JSON.stringify(item)).length;if(size>MAX_BACKUP-4096)throw Error('Bản sao lưu vượt 60 MB; hãy xuất từng ghi chú.');packed.push(item)}const blob=zipBackup({format:'ghichu-backup-v1',created_at:new Date().toISOString(),notes:packed});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ghi-chu-backup-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);say('Đã tạo file sao lưu '+items.length+' ghi chú.')}
 $('backup').onclick=()=>act(async()=>{const box=utility('Sao lưu và khôi phục');el('p','ZIP gồm nội dung và ảnh của ghi chú do bạn tạo, còn hoạt động. Không gồm chat, tài khoản, PIN, nhóm hoặc phiên bản cũ. File chứa dữ liệu riêng tư, hãy lưu ở nơi an toàn.',box);action(box,'Xuất tất cả ghi chú của tôi',async()=>{const items=(await allRows(()=>db.from('notes').select('*').eq('author_id',user.id))).filter(r=>!r.deleted_at);await exportNotes(items)});if(note?.author_id===user.id)action(box,'Xuất ghi chú đang mở',()=>exportNotes([note]));const input=el('input',undefined,box);input.type='file';input.accept='.zip';action(box,'Khôi phục ZIP thành ghi chú cá nhân mới',async()=>{if(!input.files.length)throw Error('Chọn file ZIP.');const data=await unzipBackup(input.files[0]);if(!confirm('Tạo '+data.notes.length+' ghi chú cá nhân mới? Không ghi đè ghi chú hiện có.'))return;let done=0;try{for(const r of data.notes){await importNote(r);done++}}catch(e){throw Error('Đã khôi phục '+done+'/'+data.notes.length+'. '+message(e))} $('utility').close();await load('personal');say('Đã khôi phục '+done+' ghi chú cá nhân.')})});
 $('duplicate').onclick=()=>act(async()=>{if(note.author_id!==user.id)throw Error('Chỉ nhân bản ghi chú do bạn tạo.');const r=await packNote(note);r.title+=' (bản sao)';const copy=await importNote(r);await load('personal');openNote(copy)});
