@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sổ ghi chú nhóm</title>
-<meta name="app-version" content="1.1.2">
+<meta name="app-version" content="1.1.3">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#285a40">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#26382e;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:5vh auto;padding:24px}header,.bar,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #c8cfc3;margin-bottom:24px}h1{font:38px Georgia,serif;margin:0 0 12px}button,input,textarea{font:inherit;border:1px solid #aeb9ab;border-radius:8px;padding:8px 12px}button{background:white;color:inherit;cursor:pointer}button.active,.primary{background:#285a40;color:white}button:disabled{opacity:.55}input,textarea{max-width:100%;background:#fffefa;color:inherit}nav{margin-bottom:16px}.grid{display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:20px;margin-top:18px}.sheet,aside,form{background:#fffefa;border:1px solid #d7dccf;padding:16px;border-radius:12px}aside input,.sheet input,.sheet textarea{width:100%}.sheet textarea{min-height:35vh;margin:10px 0;resize:vertical}.item{display:block;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere}.hint,small{color:#56675b}#status{min-height:1.5em}form{max-width:500px}form input{margin:8px 0;width:100%}[hidden]{display:none!important}@media(max-width:640px){main{padding:14px}.grid{grid-template-columns:1fr}aside{max-height:240px;overflow:auto}}
@@ -49,7 +49,36 @@ dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);col
 <p>Ai có liên kết đều đọc được nội dung chữ, bảng và các cập nhật của ghi chú. Ảnh riêng tư không hiển thị qua link công khai; chỉ thành viên có quyền mở ghi chú trong ứng dụng mới xem được.</p>
 <input id="link" readonly aria-label="Liên kết xem ghi chú" hidden>
 <p class="bar"><button id="enable">Tạo liên kết xem</button><button id="copy" hidden>Sao chép link</button><button id="disable" hidden>Tắt liên kết</button><button id="close">Đóng</button></p><small id="feedback" role="status"></small></dialog>
-<dialog id="imageViewer"><button type="button" id="closeImage">Đóng ảnh</button><img id="largeImage" alt="Ảnh ghi chú"></dialog><div id="history" hidden></div></section><article class="sheet" id="reader" hidden><h2 id="readTitle"></h2><div id="readBody"></div></article><p id="status" role="status">Đang kết nối…</p></main>
+<dialog id="imageViewer"><button type="button" id="closeImage">Đóng ảnh</button><img id="largeImage" alt="Ảnh ghi chú"></dialog><div id="history" hidden></div></section><article class="sheet" id="reader" hidden><h2 id="readTitle"></h2><div id="readBody"></div></article><p id="status" role="status">Đang kết nối…</p><!-- DONATE & FEEDBACK START -->
+<footer id="supportFooter" style="margin-top:28px;padding:18px 8px;border-top:1px solid #cbd3c5;text-align:center;color:#56675b;font-size:13px;line-height:1.65;">
+  <p style="margin:0 0 6px;color:#285a40;font-weight:600;font-size:15px;">☕ Buy me a coffee · Ủng hộ tôi một ly cà phê</p>
+  <p style="margin:0 auto;max-width:650px;">Một ly cà phê hay một lời góp ý cũng là động lực để tôi làm Sổ ghi chú tốt hơn mỗi ngày.</p>
+  <p lang="en" style="margin:4px auto 10px;max-width:650px;font-size:12px;">A coffee or a little feedback inspires me to make this app better every day.</p>
+  <details style="margin:10px auto;max-width:340px;">
+    <summary style="cursor:pointer;display:inline-block;background:#285a40;color:white;padding:8px 16px;border-radius:8px;list-style:none;">☕ Ủng hộ · Donate</summary>
+    <div style="margin-top:10px;padding:12px;border:1px solid #d7dccf;border-radius:12px;background:#fffefa;">
+      <img src="./donate-qr-v113.png" alt="Mã QR Techcombank, DO MINH DUY, 33366699963" loading="lazy" width="795" height="1090" style="width:100%;max-width:300px;height:auto;display:block;margin:auto;">
+      <p style="margin:6px 0;">Techcombank · <strong>DO MINH DUY</strong></p>
+      <button type="button" id="copyDonateAccount" style="font-size:14px;font-weight:600;">3336 6699 963 · Copy</button>
+      <span id="donateCopyStatus" role="status" style="display:block;font-size:12px;"></span>
+    </div>
+  </details>
+  <p style="margin:8px 0;"><a href="https://github.com/dominhduy16/ghi-chu-nhom/issues" target="_blank" rel="noopener noreferrer" style="color:#285a40;">Góp ý · Feedback (GitHub)</a></p>
+  <p style="margin:8px 0 0;">Cảm ơn bạn đã đồng hành! ❤️ · Thank you for your support!</p>
+  <small style="display:block;margin-top:6px;">Made with love by Do Minh Duy · V1.1.3</small>
+</footer>
+<script>
+(function(){
+  const button=document.getElementById('copyDonateAccount');
+  const status=document.getElementById('donateCopyStatus');
+  button.addEventListener('click',async function(){
+    try { await navigator.clipboard.writeText('33366699963'); status.textContent='✓ Đã sao chép / Copied'; }
+    catch(e) { status.textContent='Vui lòng sao chép số tài khoản ở trên / Please copy manually.'; }
+  });
+})();
+</script>
+<!-- DONATE & FEEDBACK END -->
+</main>
 <script type="module">
 const $ = id => document.getElementById(id);
 const say = message => $('status').textContent = message;
