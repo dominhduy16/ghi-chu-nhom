@@ -3,7 +3,9 @@
 <title>Sổ ghi chú nhóm</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#26382e;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:5vh auto;padding:24px}header,.bar,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #c8cfc3;margin-bottom:24px}h1{font:38px Georgia,serif;margin:0 0 12px}button,input,textarea{font:inherit;border:1px solid #aeb9ab;border-radius:8px;padding:8px 12px}button{background:white;color:inherit;cursor:pointer}button.active,.primary{background:#285a40;color:white}button:disabled{opacity:.55}input,textarea{max-width:100%;background:#fffefa;color:inherit}nav{margin-bottom:16px}.grid{display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:20px;margin-top:18px}.sheet,aside,form{background:#fffefa;border:1px solid #d7dccf;padding:16px;border-radius:12px}aside input,.sheet input,.sheet textarea{width:100%}.sheet textarea{min-height:35vh;margin:10px 0;resize:vertical}.item{display:block;width:100%;text-align:left;margin:8px 0;overflow-wrap:anywhere}.hint,small{color:#56675b}#status{min-height:1.5em}form{max-width:500px}form input{margin:8px 0;width:100%}[hidden]{display:none!important}@media(max-width:640px){main{padding:14px}.grid{grid-template-columns:1fr}aside{max-height:240px;overflow:auto}}
-dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);color:inherit}dialog input{width:100%}dialog::backdrop{background:#172c2255}#readBody{white-space:pre-wrap;overflow-wrap:anywhere}#readTitle{overflow-wrap:anywhere}#groups{margin-top:14px}#groups select{font:inherit;padding:6px;max-width:100%}#ownerTools{margin-top:12px}#emailMember{padding:0;border:0;margin:12px 0}#inviteUrl{width:100%}#discussion{margin-top:16px}#discussion h2{font:24px Georgia,serif;margin:0 0 8px}#messages{max-height:270px;overflow:auto}#messages article{padding:8px 4px;border-bottom:1px solid #deded7}#messages p{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}#messages small{display:block}#postChat{border:0;max-width:none;padding:8px 0}#chatText{display:block;width:100%;margin:4px 0}#attachNote{width:auto}#attachLabel{margin-right:12px}</style>
+dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);color:inherit}dialog input{width:100%}dialog::backdrop{background:#172c2255}#readBody{white-space:pre-wrap;overflow-wrap:anywhere}#readTitle{overflow-wrap:anywhere}#groups{margin-top:14px}#groups select{font:inherit;padding:6px;max-width:100%}#ownerTools{margin-top:12px}#emailMember{padding:0;border:0;margin:12px 0}#inviteUrl{width:100%}#discussion{margin-top:16px}#discussion h2{font:24px Georgia,serif;margin:0 0 8px}#messages{max-height:270px;overflow:auto}#messages article{padding:8px 4px;border-bottom:1px solid #deded7}#messages p{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}#messages small{display:block}#postChat{border:0;max-width:none;padding:8px 0}#chatText{display:block;width:100%;margin:4px 0}#attachNote{width:auto}#attachLabel{margin-right:12px}
+.rich-tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:10px;padding:8px;background:#f1f3ed;border:1px solid #d7dccf;border-radius:8px}.rich-tools button{font-size:13px;padding:5px 8px}.rich-tools select{font:inherit;font-size:13px;max-width:140px;padding:5px;border:1px solid #aeb9ab;border-radius:5px;background:white}.rich-tools label{font-size:12px;display:inline-flex;align-items:center;gap:3px}.rich-tools input[type=color]{width:30px;height:30px;padding:2px;cursor:pointer}.rich-content{min-height:35vh;margin:8px 0 10px;padding:12px;border:1px solid #aeb9ab;border-radius:8px;background:#fff;overflow-wrap:anywhere;white-space:pre-wrap;overflow-x:auto}.rich-content[contenteditable=true]:focus{outline:2px solid #7c9c82;outline-offset:1px}.rich-content[contenteditable=true]:empty:before{content:attr(data-placeholder);color:#768377;pointer-events:none}.rich-content[contenteditable=false]{background:#fafaf6}.rich-content table,#readBody table{border-collapse:collapse;width:100%;margin:8px 0;table-layout:fixed;white-space:pre-wrap}.rich-content td,.rich-content th,#readBody td,#readBody th{border:1px solid #aeb9ab;padding:6px;min-width:36px;vertical-align:top;overflow-wrap:anywhere}.rich-content th,#readBody th{background:#e9efe5}.rich-content img,#readBody img{max-width:100%;height:auto;display:inline-block;vertical-align:middle;border-radius:5px;cursor:zoom-in;min-width:40px;min-height:24px}.rich-content img.selected{outline:3px solid #285a40}.rich-content blockquote,#readBody blockquote{border-left:3px solid #aeb9ab;padding-left:12px;margin-left:0}.rich-content p,#readBody p{margin:.4em 0}.rich-content ul,.rich-content ol,#readBody ul,#readBody ol{padding-left:24px}.rich-content h2,.rich-content h3,#readBody h2,#readBody h3{margin:.5em 0}.image-hint{display:block;margin:4px 0}.image-placeholder{display:inline-block;padding:3px 8px;color:#56675b;background:#edf0e9;border-radius:4px}#imageViewer{max-width:95vw;max-height:95vh;padding:12px}#imageViewer img{display:block;max-width:85vw;max-height:78vh;object-fit:contain;margin:auto}#imageViewer button{margin-bottom:8px}.sheet{min-width:0}
+</style>
 <main><header><h1>Sổ ghi chú</h1><span id="account"></span></header>
 <form id="login"><label>Email của bạn<input id="email" type="email" autocomplete="email" required></label><button class="primary">Gửi liên kết đăng nhập</button></form>
 <form id="gate" hidden>
@@ -26,12 +28,20 @@ dialog{border:1px solid #aeb9ab;border-radius:12px;max-width:min(440px,92vw);col
 <label id="attachLabel" hidden><input type="checkbox" id="attachNote"> Gắn với ghi chú đang mở</label>
 <button class="primary">Gửi</button></form><small id="chatStatus" role="status"></small></section>
 <div id="workspace" class="grid"><aside><button class="primary" id="add">+ Ghi chú mới</button><input id="search" placeholder="Tìm ghi chú" aria-label="Tìm ghi chú"><div id="list"></div></aside>
-<div class="sheet"><p id="empty">Chọn một ghi chú hoặc bấm “+ Ghi chú mới”.</p><div id="editor" hidden><input id="title" placeholder="Tiêu đề" aria-label="Tiêu đề"><textarea id="body" placeholder="Gõ ghi chú…" aria-label="Nội dung"></textarea><div class="bar"><button id="save">Lưu ngay</button><button id="share">Chia sẻ</button><button id="del">Xóa</button></div></div></div></div>
+<div class="sheet"><p id="empty">Chọn một ghi chú hoặc bấm “+ Ghi chú mới”.</p><div id="editor" hidden><input id="title" placeholder="Tiêu đề" aria-label="Tiêu đề"><textarea id="body" hidden aria-hidden="true" tabindex="-1"></textarea>
+<div id="richTools" class="rich-tools" aria-label="Công cụ soạn thảo">
+<select id="blockFormat" aria-label="Kiểu đoạn"><option value="div">Văn bản</option><option value="h2">Tiêu đề 1</option><option value="h3">Tiêu đề 2</option><option value="blockquote">Trích dẫn</option></select>
+<button type="button" data-cmd="bold" title="In đậm"><b>B</b></button><button type="button" data-cmd="italic" title="In nghiêng"><i>I</i></button><button type="button" data-cmd="underline" title="Gạch chân"><u>U</u></button><button type="button" data-cmd="strikeThrough" title="Gạch ngang"><s>S</s></button>
+<label>Màu chữ <input id="textColor" type="color" value="#285a40" aria-label="Màu chữ"></label><label>Tô nền <input id="highlightColor" type="color" value="#fff19c" aria-label="Màu nền chữ"></label><button type="button" data-cmd="removeFormat">Xóa định dạng</button>
+<button type="button" data-cmd="insertUnorderedList">• Danh sách</button><button type="button" data-cmd="insertOrderedList">1. Danh sách</button><button type="button" data-cmd="justifyLeft">Trái</button><button type="button" data-cmd="justifyCenter">Giữa</button><button type="button" data-cmd="justifyRight">Phải</button>
+<button type="button" id="insertTable">+ Bảng</button><button type="button" id="addRow">+ Hàng</button><button type="button" id="addCol">+ Cột</button><button type="button" id="deleteRow">− Hàng</button><button type="button" id="deleteCol">− Cột</button><button type="button" id="deleteTable">Xóa bảng</button>
+<button type="button" id="insertImage">+ Ảnh</button><button type="button" id="removeImage">Xóa ảnh chọn</button><input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
+</div><div id="richBody" class="rich-content" contenteditable="false" role="textbox" aria-multiline="true" aria-label="Nội dung ghi chú" data-placeholder="Gõ ghi chú… hoặc Ctrl + V để dán ảnh"></div><small id="imageHint" class="image-hint" role="status">Ảnh WebP dưới 100 KB · lưu riêng tư · không lưu ảnh gốc.</small><div class="bar"><button id="save">Lưu ngay</button><button id="share">Chia sẻ</button><button id="del">Xóa</button></div></div></div></div>
 <dialog id="sharing"><h2>Chia sẻ ghi chú</h2>
-<p>Ai có liên kết đều đọc được nội dung và các cập nhật của ghi chú này.</p>
+<p>Ai có liên kết đều đọc được nội dung chữ, bảng và các cập nhật của ghi chú. Ảnh riêng tư không hiển thị qua link công khai; chỉ thành viên có quyền mở ghi chú trong ứng dụng mới xem được.</p>
 <input id="link" readonly aria-label="Liên kết xem ghi chú" hidden>
 <p class="bar"><button id="enable">Tạo liên kết xem</button><button id="copy" hidden>Sao chép link</button><button id="disable" hidden>Tắt liên kết</button><button id="close">Đóng</button></p><small id="feedback" role="status"></small></dialog>
-<div id="history" hidden></div></section><article class="sheet" id="reader" hidden><h2 id="readTitle"></h2><div id="readBody"></div></article><p id="status" role="status">Đang kết nối…</p></main>
+<dialog id="imageViewer"><button type="button" id="closeImage">Đóng ảnh</button><img id="largeImage" alt="Ảnh ghi chú"></dialog><div id="history" hidden></div></section><article class="sheet" id="reader" hidden><h2 id="readTitle"></h2><div id="readBody"></div></article><p id="status" role="status">Đang kết nối…</p></main>
 <script type="module">
 const $ = id => document.getElementById(id);
 const say = message => $('status').textContent = message;
@@ -45,21 +55,185 @@ const user=session?.user;
 const check = result => { if(result.error) throw result.error; return result.data };
 const message = e => e?.message || String(e);
 const draftKey = id => 'ghichu:'+user.id+':'+id;
+// Rich Editor & Smart Storage 1.0 — legacy plain text remains readable.
+const RICH='GHICHU-RICH-V1\n', BUCKET='ghichu-note-images-v1', MAX_IMAGE=99999;
+const rich=$('richBody');
+const allowedTags=new Set('DIV P BR SPAN B STRONG I EM U S STRIKE H2 H3 BLOCKQUOTE UL OL LI TABLE THEAD TBODY TFOOT TR TH TD FONT IMG'.split(' '));
+const discardTags=new Set('SCRIPT STYLE IFRAME OBJECT EMBED SVG MATH TEMPLATE LINK META NOSCRIPT'.split(' '));
+const objectPath=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/;
+let richOwn=false, richId=null, savedRange=null, selectedImage=null, richEpoch=0, observer=null;
+const blobUrls=new Set();
+function safeColor(value){return /^(#[\da-f]{3,8}|rgba?\([\d.,%\s]+\)|transparent)$/i.test(value||'')?value:''}
+function cleanTree(source, noteId, publicView=false){
+ const out=document.createDocumentFragment();
+ function walk(n, parent){
+  if(n.nodeType===Node.TEXT_NODE){parent.append(document.createTextNode(n.data));return}
+  if(n.nodeType!==Node.ELEMENT_NODE||discardTags.has(n.tagName))return;
+  const tag=n.tagName;
+  if(tag==='IMG'){
+   const path=n.getAttribute('data-image')||'';
+   if(!objectPath.test(path)||(!publicView&&!path.startsWith(noteId+'/')))return;
+   if(publicView){const ph=document.createElement('span');ph.className='image-placeholder';ph.textContent='[Ảnh riêng tư – mở ứng dụng để xem]';parent.append(ph);return}
+   const img=document.createElement('img');img.dataset.image=path;img.alt='Ảnh ghi chú';img.loading='lazy';img.draggable=false;img.contentEditable='false';parent.append(img);return;
+  }
+  if(!allowedTags.has(tag)){for(const child of n.childNodes)walk(child,parent);return}
+  const e=document.createElement(tag==='FONT'?'span':tag.toLowerCase());
+  const c=safeColor(n.style.color|| (tag==='FONT'?n.getAttribute('color'):''));
+  const bg=safeColor(n.style.backgroundColor);if(c)e.style.color=c;if(bg)e.style.backgroundColor=bg;
+  const align=n.style.textAlign||n.getAttribute('align');if(['left','right','center','justify'].includes(align))e.style.textAlign=align;
+  if(['bold','normal','700','400'].includes(n.style.fontWeight))e.style.fontWeight=n.style.fontWeight;
+  if(['italic','normal'].includes(n.style.fontStyle))e.style.fontStyle=n.style.fontStyle;
+  if(/^(none|underline|line-through|underline line-through|line-through underline)$/.test(n.style.textDecorationLine))e.style.textDecorationLine=n.style.textDecorationLine;
+  for(const child of n.childNodes)walk(child,e);parent.append(e);
+ }
+ for(const n of source.childNodes)walk(n,out);return out;
+}
+function parseRich(value,noteId,publicView=false){
+ const raw=String(value??'');
+ if(!raw.startsWith(RICH)){const f=document.createDocumentFragment();f.append(document.createTextNode(raw));return f}
+ const template=document.createElement('template');template.innerHTML=raw.slice(RICH.length);
+ return cleanTree(template.content,noteId,publicView);
+}
+function plainBody(value){
+ if(!String(value).startsWith(RICH))return String(value??'');
+ const tmp=document.createElement('div');tmp.append(parseRich(value,null,true));return tmp.textContent;
+}
+function serializeRich(){const tmp=document.createElement('div');tmp.append(cleanTree(rich,richId));return RICH+tmp.innerHTML}
+function resetRich(){
+ richEpoch++;if($('imageViewer').open)$('imageViewer').close();observer?.disconnect();observer=null;for(const u of blobUrls)URL.revokeObjectURL(u);blobUrls.clear();
+ rich.replaceChildren();richOwn=false;richId=null;savedRange=null;selectedImage=null;
+}
+function showRich(value,own,id){
+ richOwn=own;richId=id;rich.contentEditable=String(own);$('richTools').hidden=!own;
+ rich.append(parseRich(value,id));$('imageHint').textContent='Ảnh WebP dưới 100 KB · lưu riêng tư · không lưu ảnh gốc.';
+ observeImages();
+}
+function renderPublic(value){$('readBody').replaceChildren(parseRich(value,null,true))}
+function updateRich(){if(!richOwn||note?.id!==richId)return;$('body').value=serializeRich();edit()}
+function currentRange(){const s=getSelection();if(!s||!s.rangeCount)return null;const r=s.getRangeAt(0);return rich.contains(r.commonAncestorContainer)?r:null}
+function rememberRange(){const r=currentRange();if(r)savedRange=r.cloneRange()}
+function validRange(r){return r&&rich.contains(r.startContainer)&&rich.contains(r.endContainer)}
+function restoreRange(){rich.focus();const sel=getSelection();let r=validRange(savedRange)?savedRange.cloneRange():document.createRange();if(!validRange(savedRange)){r.selectNodeContents(rich);r.collapse(false)}sel.removeAllRanges();sel.addRange(r);return r}
+function insertNodes(nodes,range=null){
+ const r=validRange(range)?range:restoreRange();r.deleteContents();const f=document.createDocumentFragment();for(const n of nodes)f.append(n);const last=f.lastChild;if(!last)return;r.insertNode(f);r.setStartAfter(last);r.collapse(true);savedRange=r.cloneRange();const sel=getSelection();sel.removeAllRanges();sel.addRange(r);updateRich();
+}
+function command(name,value=null){if(!richOwn)return;restoreRange();document.execCommand('styleWithCSS',false,true);document.execCommand(name,false,value);rememberRange();updateRich()}
+function activeCell(){const r=validRange(savedRange)?savedRange:currentRange();const n=r?.startContainer;const e=n?.nodeType===Node.ELEMENT_NODE?n:n?.parentElement;const cell=e?.closest('td,th');return cell&&rich.contains(cell)?cell:null}
+function createCell(){const td=document.createElement('td');td.append(document.createElement('br'));return td}
+function newTable(rowCount,colCount){const table=document.createElement('table'),body=document.createElement('tbody');for(let i=0;i<rowCount;i++){const tr=document.createElement('tr');for(let j=0;j<colCount;j++)tr.append(createCell());body.append(tr)}table.append(body);return table}
+function selectCell(cell){if(!cell)return;const r=document.createRange();r.selectNodeContents(cell);r.collapse(true);savedRange=r;restoreRange()}
+function changeTable(action){
+ if(!richOwn)return;const cell=activeCell(),tr=cell?.parentElement,table=cell?.closest('table');if(!table){say('Đặt con trỏ vào một ô của bảng trước.');return}
+ const rows=Array.from(table.rows),col=cell.cellIndex;let next=cell;
+ if(action==='addRow'){if(rows.length>=50){say('Tối đa 50 hàng.');return}const newRow=document.createElement('tr');for(let j=0;j<tr.cells.length;j++)newRow.append(createCell());tr.after(newRow);next=newRow.cells[col]}
+ if(action==='addCol'){if(tr.cells.length>=15){say('Tối đa 15 cột.');return}for(const row of rows){const td=createCell();row.insertBefore(td,row.cells[col+1]||null)}next=tr.cells[col+1]}
+ if(action==='deleteRow'){if(!confirm('Xóa hàng đang chọn?'))return;if(rows.length===1){say('Bảng chỉ còn một hàng. Dùng Xóa bảng nếu cần.');return}next=(rows[tr.rowIndex+1]||rows[tr.rowIndex-1]).cells[col];tr.remove()}
+ if(action==='deleteCol'){if(!confirm('Xóa cột đang chọn?'))return;if(tr.cells.length===1){say('Bảng chỉ còn một cột. Dùng Xóa bảng nếu cần.');return}for(const row of rows)row.cells[col]?.remove();next=tr.cells[Math.min(col,tr.cells.length-1)]}
+ if(action==='deleteTable'){if(!confirm('Xóa toàn bộ bảng?'))return;const p=document.createElement('div');p.append(document.createElement('br'));table.replaceWith(p);next=p}
+ selectCell(next);updateRich();
+}
+async function compressImage(file){
+ if(!/^image\/(png|jpeg|webp|gif|bmp|x-ms-bmp)$/.test(file.type))throw Error('Chỉ hỗ trợ ảnh PNG, JPEG, WebP, GIF và BMP.');
+ if(file.size>25*1024*1024)throw Error('Ảnh gốc quá 25 MB. Hãy cắt ảnh trước.');
+ const bitmap=await createImageBitmap(file);try{
+  if(bitmap.width*bitmap.height>60_000_000)throw Error('Ảnh quá nhiều điểm ảnh. Hãy cắt ảnh trước.');
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+  if(!ctx)throw Error('Trình duyệt không hỗ trợ nén ảnh.');
+  let scale=Math.min(1,1280/bitmap.width,1920/bitmap.height);let fallback=null;
+  for(let step=0;step<9;step++){
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   for(const quality of [.78,.65,.52,.40,.30]){
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+    if(!blob||blob.type!=='image/webp')throw Error('Trình duyệt không hỗ trợ WebP. Dùng Chrome/Edge mới.');
+    if(blob.size<=MAX_IMAGE&&!fallback)fallback=blob;
+    if(blob.size<=80000){canvas.width=canvas.height=1;return blob}
+   }
+   if(fallback&&step>=1){canvas.width=canvas.height=1;return fallback}
+   scale*=.8;
+  }
+  if(fallback)return fallback;
+  throw Error('Không nén được ảnh dưới 100 KB. Hãy cắt ảnh thành các phần nhỏ.');
+ }finally{bitmap.close()}
+}
+function observeImages(){
+ if(!observer&&'IntersectionObserver' in window)observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);loadImage(entry.target)}},{rootMargin:'160px'});
+ for(const img of rich.querySelectorAll('img[data-image]'))if(!img.getAttribute('src')&&!img.dataset.loading){if(observer)observer.observe(img);else loadImage(img)}
+}
+async function loadImage(img){
+ if(img.dataset.loading||img.getAttribute('src'))return;
+ const epoch=richEpoch;img.dataset.loading='1';
+ try{const blob=check(await db.storage.from(BUCKET).download(img.dataset.image));if(epoch!==richEpoch||!rich.contains(img))return;
+  if(blob.type!=='image/webp'||blob.size>MAX_IMAGE)throw Error('Ảnh không hợp lệ.');
+  const url=URL.createObjectURL(blob);blobUrls.add(url);img.src=url;img.alt='Ảnh ghi chú · click để phóng to';
+ }catch(e){if(epoch===richEpoch&&rich.contains(img)){img.alt='Không tải được ảnh · click thử lại';img.title=message(e)}}finally{delete img.dataset.loading}
+}
+function uploadImages(files){
+ if(!richOwn||!files.length||busy)return;
+ const id=richId,range=(savedRange||currentRange())?.cloneRange();
+ act(async()=>{
+  if(note?.id!==id||!richOwn)throw Error('Ghi chú đã thay đổi.');
+  let count=0;let failed=[];let position=range;if(validRange(position))position.collapse(false);
+  for(const file of Array.from(files).slice(0,10)){
+   try{
+    $('imageHint').textContent='Đang nén và upload ảnh '+(count+failed.length+1)+'…';
+    const blob=await compressImage(file);
+    const path=id+'/'+crypto.randomUUID()+'.webp';
+    check(await db.storage.from(BUCKET).upload(path,blob,{contentType:'image/webp',upsert:false,cacheControl:'60'}));
+    const img=document.createElement('img');img.dataset.image=path;img.alt='Ảnh ghi chú';img.draggable=false;img.contentEditable='false';img.loading='lazy';
+    const url=URL.createObjectURL(blob);blobUrls.add(url);img.src=url;
+    insertNodes([img,document.createElement('br')],position);position=savedRange?.cloneRange();count++;
+   }catch(e){failed.push(message(e))}
+  }
+  $('imageHint').textContent=`Đã upload ${count} ảnh dưới 100 KB.`+(failed.length?' Lỗi: '+failed.join(' | '):'')+(files.length>10?' Tối đa 10 ảnh mỗi lượt.':'');
+  if(count)await store();
+ });
+}
+function initRich(){
+ document.addEventListener('selectionchange',()=>{if(richOwn)rememberRange()});
+ rich.addEventListener('input',()=>{rememberRange();updateRich()});
+ $('richTools').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();rememberRange()});
+ $('richTools').querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd));
+ $('blockFormat').onchange=e=>{command('formatBlock',e.target.value);e.target.value='div'};
+ $('textColor').onchange=e=>command('foreColor',e.target.value);
+ $('highlightColor').onchange=e=>command('hiliteColor',e.target.value);
+ $('insertTable').onclick=()=>{if(!richOwn)return;if(activeCell()){say('Đặt con trỏ ngoài bảng trước khi tạo bảng mới.');return}const a=prompt('Số hàng (1–50)','3');if(a===null)return;const b=prompt('Số cột (1–15)','3');if(b===null)return;const rows=Number(a),cols=Number(b);if(!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||rows>50||cols<1||cols>15){say('Số hàng/cột không hợp lệ.');return}const table=newTable(rows,cols),after=document.createElement('div');after.append(document.createElement('br'));insertNodes([table,after]);selectCell(table.rows[0].cells[0])};
+ for(const action of ['addRow','addCol','deleteRow','deleteCol','deleteTable'])$(action).onclick=()=>changeTable(action);
+ $('insertImage').onclick=()=>{rememberRange();$('imageFile').click()};
+ $('imageFile').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';uploadImages(files)};
+ rich.addEventListener('paste',e=>{
+  if(!richOwn)return;e.preventDefault();const data=e.clipboardData;if(!data)return;
+  const files=Array.from(data.items||[]).filter(x=>x.kind==='file'&&x.type.startsWith('image/')).map(x=>x.getAsFile()).filter(Boolean);
+  if(files.length){uploadImages(files);return}
+  const text=data.getData('text/plain');if(text)document.execCommand('insertText',false,text);
+ });
+ rich.addEventListener('dragover',e=>{if(richOwn)e.preventDefault()});
+ rich.addEventListener('drop',e=>{if(!richOwn)return;e.preventDefault();const files=Array.from(e.dataTransfer.files);if(files.length){const hit=document.caretRangeFromPoint?.(e.clientX,e.clientY);if(validRange(hit))savedRange=hit;uploadImages(files)}else{const text=e.dataTransfer.getData('text/plain');if(text)command('insertText',text)}});
+ rich.addEventListener('click',e=>{
+  const img=e.target.closest('img[data-image]');if(selectedImage)selectedImage.classList.remove('selected');selectedImage=img;
+  if(!img)return;if(richOwn)img.classList.add('selected');
+  if(!img.getAttribute('src')){loadImage(img);return}
+  $('largeImage').src=img.src;$('imageViewer').showModal();
+ });
+ $('removeImage').onclick=()=>{if(!richOwn||!selectedImage||!rich.contains(selectedImage)){say('Click ảnh cần xóa, đóng cửa sổ xem ảnh rồi bấm Xóa ảnh chọn.');return}if(confirm('Gỡ ảnh khỏi ghi chú?')){selectedImage.remove();selectedImage=null;updateRich()}};
+ $('closeImage').onclick=()=>$('imageViewer').close();$('imageViewer').addEventListener('close',()=>$('largeImage').removeAttribute('src'));
+}
+
 function list(){
  $('list').replaceChildren();
- for(const r of rows.filter(r=>(r.title+' '+r.body).toLocaleLowerCase().includes($('search').value.toLocaleLowerCase()))){
+ for(const r of rows.filter(r=>(r.title+' '+plainBody(r.body)).toLocaleLowerCase().includes($('search').value.toLocaleLowerCase()))){
   const b=document.createElement('button'); b.className='item'+(r.id===note?.id?' active':''); b.textContent=r.title||'Ghi chú chưa đặt tên';
   b.onclick=()=>act(()=>openNote(r)); $('list').append(b);
  }
 }
 function openNote(r){
  $('attachLabel').hidden=!(r&&tab==='team');$('attachNote').checked=false;
- note=r;dirty=false;$('empty').hidden=!!r;$('editor').hidden=!r;
+ resetRich();note=r;dirty=false;$('empty').hidden=!!r;$('editor').hidden=!r;
  if(r){
   const own=r.author_id===user.id && (tab==='personal'||!archive);
   const draft=own && JSON.parse(localStorage.getItem(draftKey(r.id))||'null');
   $('title').value=draft?.title??r.title;$('body').value=draft?.body??r.body;
-  for(const id of ['title','body']) $(id).readOnly=!own;
+  $('title').readOnly=!own;showRich($('body').value,own,r.id);
   $('share').hidden=r.author_id!==user.id;
   $('del').hidden=$('save').hidden=!own;
   if(draft){dirty=true;note={...r,updated_at:draft.base};say('Đã khôi phục bản nháp trên máy. Bấm Lưu ngay để đồng bộ.')}
@@ -289,11 +463,11 @@ $('login').onsubmit=async e=>{
  catch(err){say(message(err))}finally{b.disabled=false}
 };
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>act(()=>load(b.dataset.tab)));
-$('search').oninput=list;$('title').oninput=$('body').oninput=edit;
+$('search').oninput=list;$('title').oninput=edit;initRich();
 $('save').onclick=()=>act(()=>{});$('reload').onclick=()=>act(()=>load(tab));
 $('add').onclick=()=>act(async()=>{
  const r=check(await db.from('notes').insert({scope:tab,session_no:tab==='team'?version:1,group_id:tab==='team'&&selectedGroup!==legacy?selectedGroup:null,title:'',body:''}).select().single());
- rows.unshift(r);openNote(r);setTimeout(()=>$('body').focus(),0);
+ rows.unshift(r);openNote(r);setTimeout(()=>rich.focus(),0);
 });
 $('del').onclick=()=>{if(confirm('Xóa ghi chú này?'))act(async()=>{
  const removed=check(await db.from('notes').delete().eq('id',note.id).eq('updated_at',note.updated_at).select('id').maybeSingle());
@@ -350,6 +524,7 @@ async function startNotebook(){
   mode=nextMode;
   clearTimeout(idleTimer);
   if($('sharing').open)$('sharing').close();
+  if($('imageViewer').open)$('imageViewer').close();
   $('app').hidden=true;
   $('status').hidden=true;
   $('gate').hidden=false;
@@ -425,7 +600,7 @@ if(sharedToken!==null){
  const shared=valid?check(await db.rpc('note_link_read',{p_token:sharedToken}))[0]:null;
  if(shared){
   $('readTitle').textContent=shared.title||'Ghi chú chưa đặt tên';
-  $('readBody').textContent=shared.body;
+  renderPublic(shared.body);
   $('reader').hidden=false;say('Chỉ xem · Tải lại trang để đọc bản mới nhất.');
  }else say('Liên kết đã tắt hoặc ghi chú không còn tồn tại.');
 }
